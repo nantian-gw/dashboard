@@ -43,6 +43,7 @@ function normalize(value) {
 const commonStubs = {
   "@/lib/admin-models": {
     unwrapResource: (value) => value,
+    parseKubernetesResource: (value) => value,
   },
   "@/lib/resource-manifest": loadTsModule("src/lib/resource-manifest.ts"),
 };
