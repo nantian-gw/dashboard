@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useDashboardCapabilities } from "@/hooks/use-api";
 import {
   DEFAULT_DASHBOARD_CAPABILITIES,
+  DASHBOARD_ROUTE_SEGMENTS,
   type DashboardCapabilities,
 } from "@/lib/dashboard-capabilities";
 
@@ -16,28 +17,13 @@ type DashboardCapabilitiesContextValue = {
 const DashboardCapabilitiesContext =
   createContext<DashboardCapabilitiesContextValue | null>(null);
 
-const DASHBOARD_ROUTE_SEGMENTS = new Set([
-  "ai",
-  "backend-tls",
-  "backend-lb-policy",
-  "chatbot",
-  "diagnostics",
-  "gateways",
-  "nodes",
-  "observability",
-  "overview",
-  "reference-grants",
-  "routes",
-  "settings",
-  "wasm",
-]);
 
 function isDashboardPathname(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length === 1) {
     return true;
   }
-  return DASHBOARD_ROUTE_SEGMENTS.has(segments[1] ?? "");
+  return DASHBOARD_ROUTE_SEGMENTS.includes(segments[1] ?? "");
 }
 
 export function DashboardCapabilitiesProvider({

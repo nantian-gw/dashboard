@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { ResourceEditorShell } from "./resource-editor-shell";
 import type { ResourceEditorCodec } from "./resource-editor-types";
 
@@ -90,10 +90,9 @@ export function RouteFormShell<T extends { name: string; namespace: string; gate
             }
           }
 
-          const path = isEdit
-            ? `/v1/resources/${resourcePath}/${formData.namespace}/${formData.name}`
-            : "/v1/resources";
-          const response = await applyResource(yamlText, path);
+          const response = await (isEdit
+            ? updateResource(yamlText, `/v1/resources/${resourcePath}/${formData.namespace}/${formData.name}`)
+            : createResource(yamlText));
           if (!response.ok) {
             throw new Error((await response.text()) || `Failed to ${mode}: ${response.status}`);
           }

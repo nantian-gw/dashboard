@@ -1,5 +1,5 @@
 import type { ManagedResource, KubernetesResource } from "@/lib/admin-models";
-import { unwrapResource } from "@/lib/admin-models";
+import { unwrapResource, parseKubernetesResource } from "@/lib/admin-models";
 import {
   assertManifestKind,
   parseSingleManifest,
@@ -85,7 +85,7 @@ export function backendTlsManifestToFormData(yamlText: string): BackendTlsFormDa
   const manifest = parseSingleManifest(yamlText);
   assertManifestKind(manifest, "gateway.networking.k8s.io/v1alpha3", "BackendTLSPolicy");
   readManifestIdentity(manifest);
-  return backendTlsResourceToFormData(manifest as unknown as KubernetesResource);
+  return backendTlsResourceToFormData(parseKubernetesResource(manifest));
 }
 
 export const backendTlsEditorCodec: ResourceEditorCodec<BackendTlsFormData> = {

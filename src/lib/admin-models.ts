@@ -1,5 +1,11 @@
 import yaml from "js-yaml";
 
+/** Structured error logging wrapper for consistent error output. */
+export function logError(message: string, error: unknown, context?: Record<string, unknown>): void {
+  const prefix = context ? Object.entries(context).map(([k, v]) => `${k}=${v}`).join(" ") : "";
+  console.error(prefix ? `${message} [${prefix}]` : message, error);
+}
+
 type JsonObject = Record<string, unknown>;
 
 export function toYaml(obj: unknown): string {
@@ -11,7 +17,7 @@ export function toYaml(obj: unknown): string {
       sortKeys: false,
     });
   } catch (e) {
-    console.error("YAML dump error:", e);
+    logError("YAML dump error", e);
     return String(obj);
   }
 }
@@ -576,3 +582,44 @@ export function mapDiagnostics(
 
 
 
+export type OverviewSnapshot = {
+  listenerCount?: number;
+  httpRouteCount?: number;
+  grpcRouteCount?: number;
+  streamRouteCount?: number;
+  nodeCount?: number;
+  readyNodeCount?: number;
+  readyListenerCount?: number;
+  warningListenerCount?: number;
+  failedListenerCount?: number;
+  currentVersionReadyCount?: number;
+  driftedNodeCount?: number;
+  snapshotVersion?: string;
+  generatedAt?: string;
+};
+
+export type DataplaneSummary = {
+  trafficOverview?: {
+    summary?: {
+      counts?: {
+        totalEvents?: number;
+        bytesReceived?: number;
+        bytesSent?: number;
+        upstreamPoolHits?: number;
+        upstreamPoolMisses?: number;
+      };
+      status?: {
+        retryRate?: number;
+        failoverSuccessRate?: number;
+        upstreamPoolHitRatio?: number;
+        maxLatencyMs?: number;
+      };
+    };
+  };
+};
+/** Convert a plain object (from YAML parsing) to a KubernetesResource.
+ *  Safe because Record<string, unknown> is structurally compatible with
+ *  KubernetesResource ([key: string]: unknown). */
+export function parseKubernetesResource(manifest: Record<string, unknown>): KubernetesResource {
+  return manifest as KubernetesResource;
+}

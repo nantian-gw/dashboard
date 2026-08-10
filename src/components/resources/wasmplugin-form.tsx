@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { useNamespaces } from "@/hooks/use-api";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { Loader2 } from "lucide-react";
@@ -204,11 +204,9 @@ ${sandboxLines.join("\n")}`);
     const yaml = yamlParts.join("\n") + "\n";
 
     try {
-      const path =
-        mode === "edit"
-          ? `/v1/resources/wasmplugin/${namespace}/${name}`
-          : "/v1/resources";
-      const response = await applyResource(yaml, path);
+      const response = await (mode === "edit"
+        ? updateResource(yaml, `/v1/resources/wasmplugin/${namespace}/${name}`)
+        : createResource(yaml));
       if (!response.ok) {
         const text = await response.text();
         throw new Error(text || `Failed to ${mode}: ${response.status}`);

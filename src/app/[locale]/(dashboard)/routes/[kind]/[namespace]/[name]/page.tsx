@@ -104,8 +104,8 @@ export default function RouteDetailPage() {
           const p = m.path as Record<string, unknown>;
           pathMatches.push(`${String(p.type || "PathPrefix")}: ${String(p.value || "/")}`);
         }
-        if (m.headers) {
-          pathMatches.push(`Headers: ${(m.headers as unknown[]).length}`);
+        if (Array.isArray(m.headers)) {
+          pathMatches.push(`Headers: ${m.headers.length}`);
         }
         if (m.method) {
           pathMatches.push(`Method: ${String(m.method)}`);

@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { useGateways, useNamespaces } from "@/hooks/use-api";
 import { Plus, Trash2 } from "lucide-react";
 import {
@@ -330,10 +330,9 @@ export function UDPRouteForm({ initialData, mode, onSuccess }: UDPRouteFormProps
             return;
           }
 
-          const path = isEdit
-            ? `/v1/resources/udproute/${formData.namespace}/${formData.name}`
-            : "/v1/resources";
-          const response = await applyResource(yamlText, path);
+          const response = await (isEdit
+            ? updateResource(yamlText, `/v1/resources/udproute/${formData.namespace}/${formData.name}`)
+            : createResource(yamlText));
           if (!response.ok) {
             throw new Error((await response.text()) || `Failed to ${mode}: ${response.status}`);
           }

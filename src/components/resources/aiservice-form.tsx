@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { useNamespaces } from "@/hooks/use-api";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -307,10 +307,9 @@ export function AIServiceForm({ initialData, mode, onSuccess }: AIServiceFormPro
     });
 
     try {
-      const path = isEdit
-        ? `/v1/resources/aiservice/${namespace}/${name.trim()}`
-        : "/v1/resources";
-      const response = await applyResource(yaml, path);
+      const response = await (isEdit
+        ? updateResource(yaml, `/v1/resources/aiservice/${namespace}/${name.trim()}`)
+        : createResource(yaml));
       if (!response.ok) {
         const text = await response.text();
         throw new Error(text || `Failed to ${isEdit ? "update" : "create"}: ${response.status}`);

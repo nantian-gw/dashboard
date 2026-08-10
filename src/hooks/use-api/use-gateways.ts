@@ -74,7 +74,7 @@ export function routeQueryOptions(namespace: string, name: string, kind: string)
               const p = m.path as Record<string, unknown>;
               pathMatches.push(`${String(p.type || "PathPrefix")}: ${String(p.value || "/")}`);
             }
-            if (m.headers) pathMatches.push(`Headers: ${(m.headers as unknown[]).length}`);
+            if (Array.isArray(m.headers)) pathMatches.push(`Headers: ${m.headers.length}`);
             if (m.method) pathMatches.push(`Method: ${String(m.method)}`);
           });
         }
@@ -101,7 +101,10 @@ export function routeQueryOptions(namespace: string, name: string, kind: string)
           rules,
           pathMatches,
           backends,
-          filters: rules.flatMap((rule: Record<string, unknown>) => (rule.filters as unknown[]) || []),
+          filters: rules.flatMap((rule: Record<string, unknown>) => {
+            const f = rule.filters;
+            return Array.isArray(f) ? f : [];
+          }),
           timeouts: (rules[0] as Record<string, unknown> | undefined)?.timeouts,
           manifest: toYaml(r.resource || r),
         },

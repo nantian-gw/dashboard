@@ -1,5 +1,5 @@
 import type { ManagedResource, KubernetesResource } from "@/lib/admin-models";
-import { unwrapResource } from "@/lib/admin-models";
+import { unwrapResource, parseKubernetesResource } from "@/lib/admin-models";
 import {
   assertManifestKind,
   parseSingleManifest,
@@ -143,7 +143,7 @@ export function backendLbPolicyManifestToFormData(yamlText: string): BackendLbPo
   const manifest = parseSingleManifest(yamlText);
   assertManifestKind(manifest, "gateway.networking.k8s.io/v1alpha2", "BackendLBPolicy");
   readManifestIdentity(manifest);
-  return backendLbPolicyResourceToFormData(manifest as unknown as KubernetesResource);
+  return backendLbPolicyResourceToFormData(parseKubernetesResource(manifest));
 }
 
 export const backendLbPolicyEditorCodec: ResourceEditorCodec<BackendLbPolicyFormData> = {

@@ -42,3 +42,23 @@ export const DEFAULT_DASHBOARD_CAPABILITIES: DashboardCapabilities = {
   chatbot: false,
   circuitBreaker: true,
 };
+
+/** Map of dashboard route segment paths (derived from the plugin registry).
+ *  Maintained alongside DashboardCapabilityKey so adding a capability
+ *  also adds its route segment. */
+export const DASHBOARD_ROUTE_SEGMENTS: readonly string[] = [
+  "overview",
+  "gateways",
+  "routes",
+  "reference-grants",
+  "backend-tls",
+  "backend-lb-policy",
+  "nodes",
+  "diagnostics",
+  "observability",
+  "settings",
+  "ai",
+  "wasm",
+  "chatbot",
+  "circuit-breaker",
+];

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useNamespaces } from "@/hooks/use-api";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -309,10 +309,9 @@ export function GatewayForm({ initialData, mode, onSuccess }: GatewayFormProps) 
             }
           }
 
-          const path = isEdit
-            ? `/v1/resources/gateway/${formData.namespace}/${formData.name}`
-            : "/v1/resources";
-          const response = await applyResource(yamlText, path);
+          const response = await (isEdit
+            ? updateResource(yamlText, `/v1/resources/gateway/${formData.namespace}/${formData.name}`)
+            : createResource(yamlText));
           if (!response.ok) {
             throw new Error((await response.text()) || `Failed to ${mode}: ${response.status}`);
           }

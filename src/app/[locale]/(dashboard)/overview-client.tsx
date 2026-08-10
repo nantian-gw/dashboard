@@ -7,47 +7,13 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useControlplaneSummary, useDataplaneSummary } from "@/hooks/use-api";
+import type { OverviewSnapshot, DataplaneSummary } from "@/lib/admin-models";
 
 const DonutChart = dynamic(() => import("@/components/charts/donut-chart").then((m) => m.DonutChart), {
   ssr: false,
   loading: () => <Skeleton className="h-[200px] w-full" />,
 });
 
-type OverviewSnapshot = {
-  listenerCount?: number;
-  httpRouteCount?: number;
-  grpcRouteCount?: number;
-  streamRouteCount?: number;
-  nodeCount?: number;
-  readyNodeCount?: number;
-  readyListenerCount?: number;
-  warningListenerCount?: number;
-  failedListenerCount?: number;
-  currentVersionReadyCount?: number;
-  driftedNodeCount?: number;
-  snapshotVersion?: string;
-  generatedAt?: string;
-};
-
-type DataplaneSummary = {
-  trafficOverview?: {
-    summary?: {
-      counts?: {
-        totalEvents?: number;
-        bytesReceived?: number;
-        bytesSent?: number;
-        upstreamPoolHits?: number;
-        upstreamPoolMisses?: number;
-      };
-      status?: {
-        retryRate?: number;
-        failoverSuccessRate?: number;
-        upstreamPoolHitRatio?: number;
-        maxLatencyMs?: number;
-      };
-    };
-  };
-};
 
 export default function OverviewClient() {
   const t = useTranslations();

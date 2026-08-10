@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { applyResource } from "@/lib/api";
+import { createResource, updateResource } from "@/lib/api";
 import { useNamespaces } from "@/hooks/use-api";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
@@ -172,10 +172,9 @@ ${targetRefsYaml}${limitsYaml}
 `;
 
     try {
-      const path = isEdit
-        ? `/v1/resources/tokenpolicy/${namespace}/${name.trim()}`
-        : "/v1/resources";
-      const response = await applyResource(yaml, path);
+      const response = await (isEdit
+        ? updateResource(yaml, `/v1/resources/tokenpolicy/${namespace}/${name.trim()}`)
+        : createResource(yaml));
       if (!response.ok) {
         const text = await response.text();
         throw new Error(text || `Failed to ${isEdit ? "update" : "create"}: ${response.status}`);

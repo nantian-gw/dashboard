@@ -1,5 +1,5 @@
 import type { ManagedResource, KubernetesResource } from "@/lib/admin-models";
-import { unwrapResource } from "@/lib/admin-models";
+import { unwrapResource, parseKubernetesResource } from "@/lib/admin-models";
 import {
   assertManifestKind,
   parseSingleManifest,
@@ -84,7 +84,7 @@ export function referenceGrantManifestToFormData(yamlText: string): ReferenceGra
   const manifest = parseSingleManifest(yamlText);
   assertManifestKind(manifest, "gateway.networking.k8s.io/v1beta1", "ReferenceGrant");
   readManifestIdentity(manifest);
-  return referenceGrantResourceToFormData(manifest as unknown as KubernetesResource);
+  return referenceGrantResourceToFormData(parseKubernetesResource(manifest));
 }
 
 export const referenceGrantEditorCodec: ResourceEditorCodec<ReferenceGrantFormData> = {

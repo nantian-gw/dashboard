@@ -82,14 +82,28 @@ export const dataplane = {
     request<T>(DATAPLANE_BASE, path, { method: "GET", params }),
 };
 
-export const applyResource = (yaml: string, path = "/v1/resources") => {
+export const createResource = (yaml: string) => {
+  const csrfToken = readCsrfTokenFromCookies();
+  const headers: Record<string, string> = { "Content-Type": "application/yaml" };
+  if (csrfToken) {
+    headers[CSRF_HEADER_NAME] = csrfToken;
+  }
+  return fetch(`${CONTROLPLANE_BASE}/v1/resources`, {
+    method: "POST",
+    credentials: "include",
+    headers,
+    body: yaml,
+  });
+};
+
+export const updateResource = (yaml: string, path: string) => {
   const csrfToken = readCsrfTokenFromCookies();
   const headers: Record<string, string> = { "Content-Type": "application/yaml" };
   if (csrfToken) {
     headers[CSRF_HEADER_NAME] = csrfToken;
   }
   return fetch(`${CONTROLPLANE_BASE}${path}`, {
-    method: path === "/v1/resources" ? "POST" : "PUT",
+    method: "PUT",
     credentials: "include",
     headers,
     body: yaml,
