@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2 } from "lucide-react";
-import { applyResource } from "@/lib/api";
+import { createResource } from "@/lib/api";
 
 interface CreateRouteDialogProps {
   open: boolean;
@@ -113,7 +113,7 @@ ${hostnameList.length > 0 ? `  hostnames:\n${hostnameList.map(h => `    - "${h}"
 ${rulesYaml}`;
 
     try {
-      const response = await applyResource(yaml);
+      const response = await createResource(yaml);
       if (!response.ok) {
         const text = await response.text();
         throw new Error(text || `Failed to create: ${response.status}`);

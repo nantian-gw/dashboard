@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { applyResource } from "@/lib/api";
+import { createResource } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -76,7 +76,7 @@ export function ImportDialog() {
       try {
         const doc = docs[i];
         const yaml = typeof doc === "string" ? doc : jsyaml.dump(doc);
-        const res = await applyResource(yaml);
+        const res = await createResource(yaml);
         if (res.ok) {
           created++;
         } else {

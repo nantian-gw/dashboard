@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { applyResource } from "@/lib/api";
+import { createResource } from "@/lib/api";
 
 interface CreateGatewayDialogProps {
   open: boolean;
@@ -55,7 +55,7 @@ ${listenersYaml}
 `;
 
     try {
-      const response = await applyResource(yaml);
+      const response = await createResource(yaml);
       if (!response.ok) {
         const text = await response.text();
         throw new Error(text || `Failed to create: ${response.status}`);
