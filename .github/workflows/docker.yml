@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p /tmp/docker-build
           cp -r . /tmp/docker-build/dashboard
+          cp /tmp/docker-build/dashboard/.dockerignore /tmp/docker-build/.dockerignore
 
       - name: Docker metadata
         id: meta
