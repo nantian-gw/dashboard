@@ -138,7 +138,36 @@ describe("API Proxy — header processing pipeline", () => {
     const result = withProxyCacheControl(headers);
 
     assert.equal(result.get("Cache-Control"), PROXY_CACHE_CONTROL);
+    assert.match(PROXY_CACHE_CONTROL, /^private\b/);
+    assert.doesNotMatch(PROXY_CACHE_CONTROL, /\bpublic\b/);
     assert.equal(result.get("content-type"), "application/json");
+  });
+
+  test("BFF cache keys are scoped by a hashed authentication scope", () => {
+    const outputText = transpile("src/lib/bff-cache.ts");
+    const cjsModule = { exports: {} };
+    vm.runInNewContext(outputText, {
+      exports: cjsModule.exports,
+      module: cjsModule,
+      require,
+    });
+    const { buildAuthCacheScope, buildCacheKey } = cjsModule.exports;
+
+    const firstScope = buildAuthCacheScope("controlplane-token-a", "dataplane-token");
+    const secondScope = buildAuthCacheScope("controlplane-token-b", "dataplane-token");
+    const key = buildCacheKey("/api/controlplane/v1/summary", "?include=routes", firstScope);
+
+    assert.notEqual(firstScope, secondScope);
+    assert.match(key, /^auth:[a-f0-9]{64}:\/api\/controlplane\/v1\/summary\?include=routes$/);
+    assert.doesNotMatch(key, /controlplane-token-a|dataplane-token/);
+    assert.notEqual(
+      key,
+      buildCacheKey("/api/controlplane/v1/summary", "?include=routes", secondScope)
+    );
+    assert.equal(
+      buildCacheKey("/api/controlplane/v1/summary", "include=routes", firstScope),
+      key
+    );
   });
 });
 

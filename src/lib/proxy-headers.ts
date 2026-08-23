@@ -24,7 +24,7 @@ export const PROXY_FORWARD_HEADERS = [
 ] as const;
 
 /** Cache-Control header applied to all proxied GET/HEAD responses. */
-export const PROXY_CACHE_CONTROL = "public, s-maxage=10";
+export const PROXY_CACHE_CONTROL = "private, max-age=5";
 
 export const PROXY_STRIP_HEADERS = [
   "connection",

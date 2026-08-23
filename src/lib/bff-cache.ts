@@ -3,8 +3,11 @@
  *
  * Caches GET responses for 5 seconds with simple FIFO eviction at 100 entries.
  * Reduces redundant upstream fetches during dashboard page loads where the
- * same aggregated views are requested by multiple components.
+ * same aggregated views are requested by multiple components. Cache keys must
+ * include an auth scope because controlplane responses can vary by caller.
  */
+
+import { createHash } from "node:crypto";
 
 interface CacheEntry {
   data: CachedResponse;
@@ -20,6 +23,20 @@ export interface CachedResponse {
 const cache = new Map<string, CacheEntry>();
 const DEFAULT_TTL = 5000; // 5 seconds
 const MAX_ENTRIES = 100;
+
+export function buildAuthCacheScope(
+  ...tokens: Array<string | null | undefined>
+): string {
+  const hash = createHash("sha256");
+  for (const token of tokens) {
+    const normalized = token?.trim() ?? "";
+    hash.update(String(normalized.length));
+    hash.update(":");
+    hash.update(normalized);
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
 
 export function getCached(key: string): CachedResponse | undefined {
   const entry = cache.get(key);
@@ -41,9 +58,16 @@ export function setCache(key: string, data: CachedResponse, ttl = DEFAULT_TTL): 
 }
 
 /**
- * Build a cache key from pathname + search params.
+ * Build a cache key from auth scope + pathname + search params.
  * Mutations (POST/PUT/PATCH/DELETE) should never call this.
  */
-export function buildCacheKey(pathname: string, search: string): string {
-  return search ? `${pathname}?${search}` : pathname;
+export function buildCacheKey(
+  pathname: string,
+  search: string,
+  authScope: string
+): string {
+  const normalizedSearch =
+    search && search.startsWith("?") ? search : search ? `?${search}` : "";
+  const pathKey = `${pathname}${normalizedSearch}`;
+  return `auth:${authScope}:${pathKey}`;
 }

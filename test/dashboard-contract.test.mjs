@@ -112,6 +112,15 @@ test("dashboard BFF keeps bearer token server-side", () => {
     assert.match(source, /getServerAccessToken/, `${route} must use the server-side token helper`);
     assert.doesNotMatch(source, /session\.user\.token/, `${route} must not read the public session token`);
   }
+
+  for (const route of [
+    "src/app/api/controlplane/[[...slug]]/route.ts",
+    "src/app/api/dataplane/[[...slug]]/route.ts",
+  ]) {
+    const source = readSource(route);
+    assert.match(source, /buildAuthCacheScope/, `${route} must scope GET cache keys by auth`);
+    assert.match(source, /buildCacheKey\([^)]*cacheScope/, `${route} must pass the auth scope into cache keys`);
+  }
 });
 
 test("AGENTS documents the current auth and routing behavior", () => {

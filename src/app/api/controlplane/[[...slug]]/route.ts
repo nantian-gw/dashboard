@@ -16,13 +16,23 @@ import {
   DATAPLANE_BEARER_TOKEN,
   ADMIN_API_TIMEOUT_MS,
 } from "@/lib/admin-urls";
-import { buildProxyHeaders, proxyResponseHeaders, withProxyCacheControl, PROXY_CACHE_CONTROL } from "@/lib/proxy-headers";
+import {
+  buildProxyHeaders,
+  proxyResponseHeaders,
+  withProxyCacheControl,
+  PROXY_CACHE_CONTROL,
+} from "@/lib/proxy-headers";
 import {
   validateCsrfToken,
   getCsrfTokenFromCookies,
   CSRF_HEADER_NAME,
 } from "@/lib/csrf";
-import { getCached, setCache, buildCacheKey } from "@/lib/bff-cache";
+import {
+  getCached,
+  setCache,
+  buildCacheKey,
+  buildAuthCacheScope,
+} from "@/lib/bff-cache";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -191,7 +201,11 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
   }
   targetUrl.search = request.nextUrl.search;
 
-  const headers = buildProxyHeaders(request.headers, token ? { Authorization: `Bearer ${token}` } : {});
+  const headers = buildProxyHeaders(
+    request.headers,
+    token ? { Authorization: `Bearer ${token}` } : {}
+  );
+  const cacheScope = buildAuthCacheScope(token, DATAPLANE_BEARER_TOKEN || token);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -203,7 +217,7 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
       getSpan = trace.getTracer("nantian-gw-dashboard").startSpan("proxy.controlplane.GET");
       getSpan.setAttribute("http.url", request.nextUrl.pathname);
 
-      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search);
+      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search, cacheScope);
       const cached = getCached(cacheKey);
       if (cached) {
         clearTimeout(timeout);
@@ -257,7 +271,7 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
     if (request.method === "GET" && response.ok) {
       // Buffer the upstream body so we can cache it.
       const bodyText = await response.text();
-      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search);
+      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search, cacheScope);
       setCache(cacheKey, {
         body: bodyText,
         status: response.status,

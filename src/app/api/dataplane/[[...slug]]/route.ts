@@ -10,13 +10,23 @@ import {
   DATAPLANE_BEARER_TOKEN,
   ADMIN_API_TIMEOUT_MS,
 } from "@/lib/admin-urls";
-import { buildProxyHeaders, proxyResponseHeaders, withProxyCacheControl, PROXY_CACHE_CONTROL } from "@/lib/proxy-headers";
+import {
+  buildProxyHeaders,
+  proxyResponseHeaders,
+  withProxyCacheControl,
+  PROXY_CACHE_CONTROL,
+} from "@/lib/proxy-headers";
 import {
   validateCsrfToken,
   getCsrfTokenFromCookies,
   CSRF_HEADER_NAME,
 } from "@/lib/csrf";
-import { getCached, setCache, buildCacheKey } from "@/lib/bff-cache";
+import {
+  getCached,
+  setCache,
+  buildCacheKey,
+  buildAuthCacheScope,
+} from "@/lib/bff-cache";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -91,7 +101,11 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
   const isDataplaneTarget = !legacyTarget;
   const dataplaneToken = DATAPLANE_BEARER_TOKEN || token;
   const effectiveToken = isDataplaneTarget ? dataplaneToken : token;
-  const headers = buildProxyHeaders(request.headers, effectiveToken ? { Authorization: `Bearer ${effectiveToken}` } : {});
+  const headers = buildProxyHeaders(
+    request.headers,
+    effectiveToken ? { Authorization: `Bearer ${effectiveToken}` } : {}
+  );
+  const cacheScope = buildAuthCacheScope(token, effectiveToken);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -103,7 +117,7 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
       getSpan = trace.getTracer("nantian-gw-dashboard").startSpan("proxy.dataplane.GET");
       getSpan.setAttribute("http.url", request.nextUrl.pathname);
 
-      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search);
+      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search, cacheScope);
       const cached = getCached(cacheKey);
       if (cached) {
         clearTimeout(timeout);
@@ -150,7 +164,7 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
 
     if (request.method === "GET" && response.ok) {
       const bodyText = await response.text();
-      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search);
+      const cacheKey = buildCacheKey(request.nextUrl.pathname, request.nextUrl.search, cacheScope);
       const contentType = response.headers.get("content-type") || "";
       if (legacyTarget && contentType.includes("application/json")) {
         const payload = legacyDataplanePayload(slug, JSON.parse(bodyText));
