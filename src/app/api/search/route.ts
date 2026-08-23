@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getServerAccessToken } from "@/lib/auth";
 import { CONTROLPLANE_ADMIN_URL, ADMIN_API_TIMEOUT_MS } from "@/lib/admin-urls";
 import {
   buildGlobalSearchItems,
@@ -7,15 +7,14 @@ import {
 } from "@/lib/global-search";
 
 export async function GET(request: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.token) {
+  const token = await getServerAccessToken(request);
+  if (!token) {
     return NextResponse.json(
       { error: "unauthorized", message: "Authentication required" },
       { status: 401 }
     );
   }
 
-  const token = session.user.token;
   const query = request.nextUrl.searchParams.get("q") || "";
 
   if (!query.trim()) {

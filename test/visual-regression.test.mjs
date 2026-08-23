@@ -43,10 +43,6 @@ for (const dir of [BASELINE_DIR, ACTUAL_DIR, DIFF_DIR]) {
 let serverProcess = null;
 let browser = null;
 
-function findFreePort() {
-  return 3099;
-}
-
 function buildApp() {
   return new Promise((resolvePromise, reject) => {
     console.log("Building Next.js app for visual regression tests...");

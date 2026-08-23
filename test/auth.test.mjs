@@ -30,7 +30,12 @@ function loadRateLimitModule() {
   return cjsModule.exports;
 }
 
-function loadAuth({ fetchImpl, consoleImpl = console }) {
+function loadAuth({
+  fetchImpl,
+  consoleImpl = console,
+  authImpl = () => undefined,
+  getTokenImpl = async () => null,
+}) {
   const source = readFileSync(resolve(root, "src/lib/auth.ts"), "utf8");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
@@ -58,7 +63,7 @@ function loadAuth({ fetchImpl, consoleImpl = console }) {
           authConfig = config;
           return {
             handlers: {},
-            auth: () => undefined,
+            auth: authImpl,
             signIn: () => undefined,
             signOut: () => undefined,
           };
@@ -73,6 +78,12 @@ function loadAuth({ fetchImpl, consoleImpl = console }) {
           credentialsConfig = config;
           return config;
         },
+      };
+    }
+
+    if (specifier === "next-auth/jwt") {
+      return {
+        getToken: getTokenImpl,
       };
     }
 
@@ -247,6 +258,78 @@ test("verification sends bearer token to controlplane summary with abort signal"
   assert.equal(call.url, "http://controlplane.test/v1/auth/verify");
   assert.equal(call.init.headers.Authorization, "Bearer secret-token");
   assert.ok(call.init.signal instanceof AbortSignal);
+});
+
+test("session callback does not expose the bearer token to the browser session", async () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+  });
+
+  const session = await authConfig.callbacks.session({
+    session: { user: { name: "Admin", email: "admin@nantian-gw" } },
+    token: { accessToken: "secret-token" },
+  });
+
+  assert.equal(session.user.token, undefined);
+});
+
+test("server access token is read from the encrypted Auth.js JWT", async () => {
+  let getTokenCall;
+  const { getServerAccessToken } = loadAuth({
+    authImpl: async () => ({ user: { name: "Admin" } }),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: async (params) => {
+      getTokenCall = params;
+      return { accessToken: " secret-token " };
+    },
+  });
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary")
+  );
+
+  assert.equal(token, "secret-token");
+  assert.equal(getTokenCall.secret, "test-auth-secret");
+  assert.equal(getTokenCall.secureCookie, false);
+});
+
+test("server access token uses secure Auth.js cookie lookup behind HTTPS", async () => {
+  let secureCookie;
+  const { getServerAccessToken } = loadAuth({
+    authImpl: async () => ({ user: { name: "Admin" } }),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: async (params) => {
+      secureCookie = params.secureCookie;
+      return { accessToken: "secret-token" };
+    },
+  });
+
+  await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary", {
+      headers: { "x-forwarded-proto": "https" },
+    })
+  );
+
+  assert.equal(secureCookie, true);
+});
+
+test("server access token is absent when the request has no valid session", async () => {
+  let getTokenCalls = 0;
+  const { getServerAccessToken } = loadAuth({
+    authImpl: async () => null,
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: async () => {
+      getTokenCalls += 1;
+      return { accessToken: "secret-token" };
+    },
+  });
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary")
+  );
+
+  assert.equal(token, null);
+  assert.equal(getTokenCalls, 0);
 });
 
 test("authorization rate limit blocks repeated attempts for the same forwarded client", async () => {

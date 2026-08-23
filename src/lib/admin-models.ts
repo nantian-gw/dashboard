@@ -1,4 +1,4 @@
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 
 /** Structured error logging wrapper for consistent error output. */
 export function logError(message: string, error: unknown, context?: Record<string, unknown>): void {

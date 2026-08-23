@@ -492,6 +492,12 @@ describe("Auth Flow — credential verification", () => {
         };
       }
 
+      if (specifier === "next-auth/jwt") {
+        return {
+          getToken: async () => null,
+        };
+      }
+
       if (specifier === "@/lib/admin-urls") {
         return {
           CONTROLPLANE_ADMIN_URL: "http://controlplane.test",

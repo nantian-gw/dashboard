@@ -1,4 +1,5 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
+import { getToken } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import { CONTROLPLANE_ADMIN_URL } from "@/lib/admin-urls";
 import { createFixedWindowRateLimiter, type RateLimitResult } from "./rate-limit";
@@ -66,6 +67,15 @@ function firstForwardedForValue(value: string | null): string {
 
 function headerValue(value: string | null): string {
   return value?.trim() ?? "";
+}
+
+function isSecureAuthRequest(request: Request): boolean {
+  if (request.headers.get("x-forwarded-proto") === "https") return true;
+  try {
+    return new URL(request.url).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export function getAuthRateLimitKey(request?: Request): string {
@@ -193,9 +203,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
     session: async ({ session, token }) => {
-      if (token.accessToken) {
-        session.user.token = token.accessToken;
-      }
+      void token;
       return session;
     },
   },
@@ -204,6 +212,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     updateAge: 30 * 60, // 30 minutes
   },
 });
+
+export async function getServerAccessToken(request: Request): Promise<string | null> {
+  const session = await auth();
+  if (!session) return null;
+
+  const token = await getToken({
+    req: request,
+    secret: process.env.AUTH_SECRET,
+    secureCookie: isSecureAuthRequest(request),
+  });
+  const accessToken = typeof token?.accessToken === "string" ? token.accessToken.trim() : "";
+  return accessToken || null;
+}
 
 async function verifyTokenAgainstControlplaneDetailed(
   token: string

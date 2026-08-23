@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getServerAccessToken } from "@/lib/auth";
 import { CONTROLPLANE_ADMIN_URL } from "@/lib/admin-urls";
 import { buildProxyHeaders } from "@/lib/proxy-headers";
 import {
@@ -13,8 +13,8 @@ const DEFAULT_TARGET = CONTROLPLANE_ADMIN_URL;
 const STREAM_TIMEOUT_MS = 5 * 60 * 1000;
 
 export async function POST(request: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.token) {
+  const token = await getServerAccessToken(request);
+  if (!token) {
     return NextResponse.json(
       { error: "unauthorized", message: "Authentication required" },
       { status: 401 }
@@ -30,8 +30,6 @@ export async function POST(request: NextRequest): Promise<Response> {
       { status: 403 }
     );
   }
-
-  const token = session.user.token;
 
   const targetUrl = new URL("/v1/chatbot/chat", DEFAULT_TARGET);
 

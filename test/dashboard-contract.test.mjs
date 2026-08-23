@@ -84,6 +84,36 @@ test("dashboard API proxy strips response headers made invalid by body rewriting
   );
 });
 
+test("dashboard BFF keeps bearer token server-side", () => {
+  const authSource = readSource("src/lib/auth.ts");
+  assert.match(
+    authSource,
+    /getServerAccessToken/,
+    "auth helper must expose a server-side token accessor for BFF routes"
+  );
+  assert.match(
+    authSource,
+    /getToken\(/,
+    "server-side token accessor must read from the Auth.js JWT"
+  );
+  assert.doesNotMatch(
+    authSource,
+    /session\.user\.token\s*=/,
+    "session callback must not copy the bearer token into the browser session"
+  );
+
+  for (const route of [
+    "src/app/api/controlplane/[[...slug]]/route.ts",
+    "src/app/api/dataplane/[[...slug]]/route.ts",
+    "src/app/api/search/route.ts",
+    "src/app/api/chatbot/chat/route.ts",
+  ]) {
+    const source = readSource(route);
+    assert.match(source, /getServerAccessToken/, `${route} must use the server-side token helper`);
+    assert.doesNotMatch(source, /session\.user\.token/, `${route} must not read the public session token`);
+  }
+});
+
 test("AGENTS documents the current auth and routing behavior", () => {
   const source = readSource("AGENTS.md");
   assert.match(

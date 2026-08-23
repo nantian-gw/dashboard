@@ -25,7 +25,7 @@ export default async function DashboardLayout({
   }
 
   const session = await auth();
-  if (!session?.user?.token) {
+  if (!session) {
     redirect(`/${locale}/login`);
   }
 

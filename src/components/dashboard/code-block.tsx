@@ -3,7 +3,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { Check, Copy, ZoomIn, ZoomOut, Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useTheme } from "next-themes";
 import type { EditorProps } from "@monaco-editor/react";
 

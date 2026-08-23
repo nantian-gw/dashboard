@@ -35,6 +35,7 @@ function loadNextConfig(env = {}) {
     exports: cjsModule.exports,
     module: cjsModule,
     process: {
+      cwd: () => root,
       env: {
         ...process.env,
         DASHBOARD_ENABLE_HSTS: undefined,
@@ -216,6 +217,7 @@ test("dashboard keeps existing Next config behavior", () => {
   assert.deepEqual(Array.from(config.transpilePackages), ["recharts"]);
   assert.equal(config.output, "standalone");
   assert.equal(config.poweredByHeader, false);
+  assert.equal(config.turbopack.root, process.cwd());
   assert.deepEqual(
     Array.from(config.experimental.optimizePackageImports),
     ["lucide-react"]

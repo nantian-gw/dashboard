@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trace, Span } from "@opentelemetry/api";
-import { auth } from "@/lib/auth";
+import { getServerAccessToken } from "@/lib/auth";
 import {
   mapNodePayload,
 } from "@/lib/admin-models";
@@ -51,8 +51,8 @@ function degradedDataplaneSummaryPayload(): Record<string, unknown> {
 }
 
 export async function handler(request: NextRequest): Promise<NextResponse> {
-  const session = await auth();
-  if (!session?.user?.token) {
+  const token = await getServerAccessToken(request);
+  if (!token) {
     return NextResponse.json(
       { error: "unauthorized", message: "Authentication required" },
       { status: 401 }
@@ -70,8 +70,6 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
       );
     }
   }
-
-  const token = session.user.token;
 
   const pathname = request.nextUrl.pathname;
   const slug = pathname.replace("/api/dataplane", "") || "/";

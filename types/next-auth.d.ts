@@ -7,9 +7,7 @@ declare module "next-auth" {
     token?: string;
   }
   interface Session {
-    user: {
-      token?: string;
-    } & DefaultSession["user"];
+    user: DefaultSession["user"];
   }
 }
 
