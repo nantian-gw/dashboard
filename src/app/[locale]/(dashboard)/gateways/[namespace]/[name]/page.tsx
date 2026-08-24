@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useGateway } from "@/hooks/use-api";
 import type { ListenerRow, RouteRow } from "@/lib/admin-models";
@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ClampText } from "@/components/dashboard/clamp-text";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,6 +26,7 @@ import { CodeBlock } from "@/components/dashboard/code-block";
 import { deleteResource } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
+import { toast } from "sonner";
 
 export default function GatewayDetailPage() {
   const { push } = useLocalizedDashboardRouter();
@@ -41,12 +43,14 @@ export default function GatewayDetailPage() {
       await deleteResource(`/v1/resources/gateway/${namespace}/${name}`);
       push("/gateways");
     } catch (err) {
-      alert("Failed to delete: " + ((err as Error).message || "unknown error"));
+      toast.error(t("states.delete_failed"), {
+        description: (err as Error).message || "unknown error",
+      });
       setDeleteLoading(false);
     }
   };
 
-  const { data, isLoading, error } = useGateway(namespace, name);
+  const { data, isLoading, error, refetch } = useGateway(namespace, name);
   const [expandedListeners, setExpandedListeners] = useState<Set<number>>(new Set());
 
   const toggleListener = (idx: number) => {
@@ -70,11 +74,14 @@ export default function GatewayDetailPage() {
 
   if (error || !data) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load gateway: {error instanceof Error ? error.message : "not found"}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error instanceof Error ? error.message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -159,9 +166,8 @@ export default function GatewayDetailPage() {
               {listeners.map((listener: ListenerRow, idx: number) => {
                 const isExpanded = expandedListeners.has(idx);
                 return (
-                  <>
+                  <Fragment key={`${listener.name || "listener"}-${idx}`}>
                     <TableRow 
-                      key={`row-${idx}`} 
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() => toggleListener(idx)}
                     >
@@ -183,7 +189,7 @@ export default function GatewayDetailPage() {
                       </TableCell>
                     </TableRow>
                     {isExpanded && (
-                      <TableRow key={`detail-${idx}`}>
+                      <TableRow>
                         <TableCell colSpan={6} className="bg-muted/30 p-4">
                           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {listener.hostname && (
@@ -252,7 +258,7 @@ export default function GatewayDetailPage() {
                         </TableCell>
                       </TableRow>
                     )}
-                  </>
+                  </Fragment>
                 );
               })}
               {listeners.length === 0 && (

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +12,6 @@ import {
 
 export function FeatureUnavailable() {
   const t = useTranslations();
-  const { locale } = useParams() as { locale: string };
-
   return (
     <Card className="max-w-xl">
       <CardHeader>
@@ -25,9 +22,9 @@ export function FeatureUnavailable() {
           {t("feature_unavailable.description")}
         </p>
         <Button asChild size="sm">
-          <Link href={`/${locale}/overview`}>
+          <LocalizedLink href="/overview">
             {t("feature_unavailable.back_to_overview")}
-          </Link>
+          </LocalizedLink>
         </Button>
       </CardContent>
     </Card>

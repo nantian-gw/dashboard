@@ -131,3 +131,23 @@ test("LocalizedLink turns hover prewarm into delayed intent work", () => {
     "LocalizedLink must keep focus-triggered prewarm immediate instead of delaying it behind hover intent"
   );
 });
+
+test("useLocalizedDashboardRouter reuses the computed localized href", () => {
+  const source = readSource("src/lib/use-localized-dashboard-router.ts");
+
+  assert.match(
+    source,
+    /router\.push\(localizedHref, options\)/,
+    "push must use the already computed localized href"
+  );
+  assert.match(
+    source,
+    /router\.replace\(localizedHref, options\)/,
+    "replace must use the already computed localized href"
+  );
+  assert.doesNotMatch(
+    source,
+    /router\.(push|replace)\(localizeDashboardPath\(locale, href\), options\)/,
+    "router push/replace must not localize the same href twice"
+  );
+});

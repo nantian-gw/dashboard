@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useAIOverview, useAITokenTrend, useAILatencyTrend } from "@/hooks/use-api";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -19,7 +20,7 @@ const LatencyChart = dynamic(
 
 export default function AIOverviewPage() {
   const t = useTranslations();
-  const { data, isLoading, error } = useAIOverview();
+  const { data, isLoading, error, refetch } = useAIOverview();
   const { data: tokenTrend, isLoading: tokenLoading } = useAITokenTrend();
   const { data: latencyTrend, isLoading: latencyLoading } = useAILatencyTrend();
 
@@ -53,11 +54,14 @@ export default function AIOverviewPage() {
           <h1 className="text-3xl font-bold">{t("pages.ai.overview.title")}</h1>
           <p className="text-muted-foreground">{t("pages.ai.overview.subtitle")}</p>
         </div>
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load AI overview: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="error"
+          title={t("states.load_failed")}
+          description={t("states.load_failed_description")}
+          detail={(error as Error).message}
+          actionLabel={t("states.retry")}
+          onAction={() => void refetch()}
+        />
       </div>
     );
   }

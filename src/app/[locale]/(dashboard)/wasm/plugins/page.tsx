@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ManagedResource } from "@/lib/admin-models";
 import { useWasmPlugins } from "@/hooks/use-api";
+import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -28,7 +29,6 @@ import {
 } from "@/components/ui/dialog";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { deleteResource } from "@/lib/api";
-import Link from "next/link";
 
 function getHooks(spec: Record<string, unknown> | undefined): string[] {
   const hooks: string[] = [];
@@ -52,19 +52,18 @@ function getStatusConditions(
 
 export default function WasmPluginsPage() {
   const t = useTranslations();
-  const locale = (useParams() as { locale: string }).locale;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">{t("wasm.plugins.title")}</h1>
         </div>
-        <Link href={`/${locale}/wasm/plugins/create`}>
+        <LocalizedLink href="/wasm/plugins/create">
           <Button size="sm">
             <Plus className="h-4 w-4 mr-1" />
             {t("wasm.plugins.create_button")}
           </Button>
-        </Link>
+        </LocalizedLink>
       </div>
       <WasmPluginsContent />
     </div>
@@ -73,10 +72,8 @@ export default function WasmPluginsPage() {
 
 function WasmPluginsContent() {
   const t = useTranslations();
-  const { data, isLoading, error } = useWasmPlugins();
+  const { data, isLoading, error, refetch } = useWasmPlugins();
   const queryClient = useQueryClient();
-  const params = useParams();
-  const locale = (params as { locale: string }).locale;
 
   const [deleteTarget, setDeleteTarget] = useState<{ name: string; namespace: string } | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -109,11 +106,14 @@ function WasmPluginsContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load Wasm Plugins: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -149,21 +149,23 @@ function WasmPluginsContent() {
                 return (
                   <TableRow key={`${plugin.namespace}-${plugin.name}`}>
                     <TableCell>
-                      <Link
-                        href={`/${locale}/wasm/plugins/${encodeURIComponent(plugin.name || "")}`}
+                      <LocalizedLink
+                        href={`/wasm/plugins/${encodeURIComponent(plugin.name || "")}`}
                         className="font-medium text-primary hover:underline"
                       >
                         {plugin.name}
-                      </Link>
+                      </LocalizedLink>
                     </TableCell>
                     <TableCell>{plugin.namespace}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {hooks.map((h) => (
-                          <Badge key={h} variant="secondary">
-                            {h}
-                          </Badge>
-                        ))}
+                        {hooks.length > 0
+                          ? hooks.map((h) => (
+                              <Badge key={h} variant="secondary">
+                                {h}
+                              </Badge>
+                            ))
+                          : "—"}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -188,11 +190,11 @@ function WasmPluginsContent() {
                 );
               })}
               {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    {t("wasm.plugins.empty")}
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow
+                  colSpan={5}
+                  title={t("wasm.plugins.empty")}
+                  description={t("states.no_results_description")}
+                />
               )}
             </TableBody>
           </Table>

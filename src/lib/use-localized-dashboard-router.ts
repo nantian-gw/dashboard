@@ -12,13 +12,13 @@ export function useLocalizedDashboardRouter() {
   const push = (href: string, options?: Parameters<typeof router.push>[1]) => {
     const localizedHref = localizeDashboardPath(locale, href);
     prewarmDashboardQueries(queryClient, localizedHref);
-    router.push(localizeDashboardPath(locale, href), options);
+    router.push(localizedHref, options);
   };
 
   const replace = (href: string, options?: Parameters<typeof router.replace>[1]) => {
     const localizedHref = localizeDashboardPath(locale, href);
     prewarmDashboardQueries(queryClient, localizedHref);
-    router.replace(localizeDashboardPath(locale, href), options);
+    router.replace(localizedHref, options);
   };
 
   const prefetch = (href: string, options?: Parameters<typeof router.prefetch>[1]) => {

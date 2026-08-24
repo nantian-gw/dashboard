@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useAICost } from "@/hooks/use-api";
 import { CostSummaryCards } from "@/components/ai/cost-summary-cards";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ type TimeRange = "24h" | "7d" | "30d";
 export default function AICostPage() {
   const t = useTranslations();
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
-  const { data, isLoading, error } = useAICost(timeRange);
+  const { data, isLoading, error, refetch } = useAICost(timeRange);
 
   if (isLoading) {
     return (
@@ -95,11 +96,14 @@ export default function AICostPage() {
           ))}
         </div>
 
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load cost data: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="error"
+          title={t("states.load_failed")}
+          description={t("states.load_failed_description")}
+          detail={(error as Error).message}
+          actionLabel={t("states.retry")}
+          onAction={() => void refetch()}
+        />
       </div>
     );
   }

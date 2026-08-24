@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { ClampText } from "@/components/dashboard/clamp-text";
 import { BatchActionBar } from "@/components/dashboard/batch-action-bar";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -44,7 +45,7 @@ export default function GatewaysPage() {
 
 function GatewaysContent({ search }: { search: string }) {
   const t = useTranslations();
-  const { data, isLoading, error } = useGateways();
+  const { data, isLoading, error, refetch } = useGateways();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const rows = useMemo(() => data?.gateways || [], [data]);
@@ -124,21 +125,24 @@ function GatewaysContent({ search }: { search: string }) {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load gateways: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Total Gateways" value={rows.length} />
-        <KpiCard label="Ready" value={readyCount} />
-        <KpiCard label="HTTP Routes" value={data?.httpRouteCount ?? 0} />
-        <KpiCard label="gRPC Routes" value={data?.grpcRouteCount ?? 0} />
+        <KpiCard label={`${t("labels.total")} ${t("labels.gateways")}`} value={rows.length} />
+        <KpiCard label={t("labels.ready")} value={readyCount} />
+        <KpiCard label={t("labels.http_routes")} value={data?.httpRouteCount ?? 0} />
+        <KpiCard label={t("labels.grpc_routes")} value={data?.grpcRouteCount ?? 0} />
       </div>
 
       <Card>
@@ -206,11 +210,11 @@ function GatewaysContent({ search }: { search: string }) {
                 </TableRow>
               ))}
               {filtered.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                    No gateways found
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow
+                  colSpan={7}
+                  title={t("states.no_results")}
+                  description={t("states.no_results_description")}
+                />
               )}
             </TableBody>
           </Table>

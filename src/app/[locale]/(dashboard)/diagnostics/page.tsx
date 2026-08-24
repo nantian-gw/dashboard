@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useDiagnostics } from "@/hooks/use-api";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,7 +31,8 @@ export default function DiagnosticsPage() {
 }
 
 function DiagnosticsContent() {
-  const { data, isLoading, error } = useDiagnostics();
+  const t = useTranslations();
+  const { data, isLoading, error, refetch } = useDiagnostics();
 
   const issues = Array.isArray(data)
     ? data
@@ -42,21 +44,24 @@ function DiagnosticsContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load diagnostics: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   if (issues.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <p className="text-muted-foreground">No issues detected</p>
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="empty"
+        title={t("states.no_data")}
+        description={t("pages.diagnostics.subtitle")}
+      />
     );
   }
 
@@ -80,7 +85,7 @@ function DiagnosticsContent() {
               <AlertCircle className="h-5 w-5 text-destructive" />
               <span className="text-2xl font-bold">{critical.length}</span>
             </div>
-            <p className="text-sm text-muted-foreground">Critical</p>
+            <p className="text-sm text-muted-foreground">{t("labels.critical")}</p>
           </CardContent>
         </Card>
         <Card>
@@ -89,7 +94,7 @@ function DiagnosticsContent() {
               <AlertTriangle className="h-5 w-5 text-amber-500" />
               <span className="text-2xl font-bold">{warning.length}</span>
             </div>
-            <p className="text-sm text-muted-foreground">Warning</p>
+            <p className="text-sm text-muted-foreground">{t("labels.warning")}</p>
           </CardContent>
         </Card>
         <Card>
@@ -98,14 +103,16 @@ function DiagnosticsContent() {
               <Info className="h-5 w-5 text-blue-500" />
               <span className="text-2xl font-bold">{info.length}</span>
             </div>
-            <p className="text-sm text-muted-foreground">Info</p>
+            <p className="text-sm text-muted-foreground">{t("labels.info")}</p>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">All Issues ({issues.length})</CardTitle>
+          <CardTitle className="text-base">
+            {t("labels.issues")} ({issues.length})
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {issues.map((issue: IssueRow, idx: number) => (

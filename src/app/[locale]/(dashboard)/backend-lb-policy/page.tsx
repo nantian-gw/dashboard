@@ -5,6 +5,7 @@ import { useBackendLb } from "@/hooks/use-api";
 import type { BackendLbPolicyRow } from "@/lib/admin-models";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -33,7 +34,7 @@ export default function BackendLbPolicyPage() {
 
 function BackendLbPolicyContent() {
   const t = useTranslations();
-  const { data, isLoading, error } = useBackendLb();
+  const { data, isLoading, error, refetch } = useBackendLb();
 
   const rows = Array.isArray(data) ? data : data?.policies || [];
 
@@ -43,11 +44,14 @@ function BackendLbPolicyContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load backend LB policies: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -111,14 +115,11 @@ function BackendLbPolicyContent() {
               </TableRow>
             ))}
             {rows.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="text-center py-8 text-muted-foreground"
-                >
-                  No backend LB policies found
-                </TableCell>
-              </TableRow>
+              <EmptyTableRow
+                colSpan={7}
+                title={t("states.no_data")}
+                description={t("states.no_results_description")}
+              />
             )}
           </TableBody>
         </Table>

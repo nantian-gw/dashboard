@@ -5,6 +5,7 @@ import { use } from "react";
 import { useTranslations } from "next-intl";
 import { useAIServices } from "@/hooks/use-api";
 import { FormatBadge } from "@/components/ai/format-badge";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AIServiceSummary } from "@/hooks/use-api";
@@ -28,7 +29,7 @@ export default function AIServiceDetailPage({
   const { name } = use(params);
   const decodedName = decodeURIComponent(name);
 
-  const { data, isLoading, error } = useAIServices();
+  const { data, isLoading, error, refetch } = useAIServices();
   const services = Array.isArray(data) ? data : [];
   const service = services.find(
     (s) => s.name === decodedName,
@@ -49,21 +50,24 @@ export default function AIServiceDetailPage({
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load AI service: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   if (!service) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          AI service not found.
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="empty"
+        title={t("states.no_data")}
+        description={t("states.not_found_description")}
+      />
     );
   }
 

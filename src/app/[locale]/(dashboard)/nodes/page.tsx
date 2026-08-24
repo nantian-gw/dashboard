@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useNodes } from "@/hooks/use-api";
 import type { NodeRow } from "@/lib/admin-models";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -30,7 +31,7 @@ export default function NodesPage() {
 
 function NodesContent() {
   const t = useTranslations();
-  const { data, isLoading, error } = useNodes();
+  const { data, isLoading, error, refetch } = useNodes();
 
   const rows = Array.isArray(data) ? data : data?.nodes || [];
 
@@ -40,11 +41,14 @@ function NodesContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load nodes: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -56,13 +60,15 @@ function NodesContent() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{rows.length}</div>
-            <p className="text-sm text-muted-foreground">Total Nodes</p>
+            <p className="text-sm text-muted-foreground">
+              {t("labels.total")} {t("nav.nodes")}
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{readyCount}</div>
-            <p className="text-sm text-muted-foreground">Ready</p>
+            <p className="text-sm text-muted-foreground">{t("labels.ready")}</p>
           </CardContent>
         </Card>
         <Card>
@@ -70,14 +76,14 @@ function NodesContent() {
             <div className="text-2xl font-bold">
               {rows.filter((n) => n.drifted || n.ackState === "Drifted").length}
             </div>
-            <p className="text-sm text-muted-foreground">Drifted</p>
+            <p className="text-sm text-muted-foreground">{t("labels.drifted")}</p>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Data Plane Nodes</CardTitle>
+          <CardTitle className="text-base">{t("labels.data_plane_nodes")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
@@ -115,11 +121,11 @@ function NodesContent() {
                 </TableRow>
               ))}
               {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    No nodes found
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow
+                  colSpan={6}
+                  title={t("states.no_data")}
+                  description={t("states.no_results_description")}
+                />
               )}
             </TableBody>
           </Table>

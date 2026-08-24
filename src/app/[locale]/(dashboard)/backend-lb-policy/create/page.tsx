@@ -1,20 +1,20 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
+import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 
 const BackendLbPolicyForm = dynamic(() => import("@/components/resources/backendlbpolicy-form").then((mod) => mod.BackendLbPolicyForm), {
   loading: () => <PageSkeleton />,
 });
 
 export default function CreateBackendLbPolicyPage() {
-  const locale = (useParams() as { locale: string }).locale;
+  const { push } = useLocalizedDashboardRouter();
   return (
     <BackendLbPolicyForm
       mode="create"
       onSuccess={() => {
-        window.location.href = `/${locale}/backend-lb-policy`;
+        push("/backend-lb-policy");
       }}
     />
   );

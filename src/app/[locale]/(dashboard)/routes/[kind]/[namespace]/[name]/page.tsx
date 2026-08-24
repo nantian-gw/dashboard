@@ -6,6 +6,7 @@ import { useRoute } from "@/hooks/use-api";
 import { useParams } from "next/navigation";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,7 @@ import { CodeBlock } from "@/components/dashboard/code-block";
 import { deleteResource } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -53,12 +55,14 @@ export default function RouteDetailPage() {
       await deleteResource(`/v1/resources/${kind.toLowerCase()}/${namespace}/${name}`);
       push("/routes");
     } catch (err) {
-      alert("Failed to delete: " + ((err as Error).message || "unknown error"));
+      toast.error(t("states.delete_failed"), {
+        description: (err as Error).message || "unknown error",
+      });
       setDeleteLoading(false);
     }
   };
 
-  const { data, isLoading, error } = useRoute(namespace, name, kind);
+  const { data, isLoading, error, refetch } = useRoute(namespace, name, kind);
 
   if (isLoading) {
     return (
@@ -71,22 +75,25 @@ export default function RouteDetailPage() {
 
   if (error || !data) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load route: {error instanceof Error ? error.message : "not found"}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error instanceof Error ? error.message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   const route = data?.route as RouteDetail | undefined;
   if (!route) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Route data not available
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="empty"
+        title={t("states.no_data")}
+        description={t("states.not_found_description")}
+      />
     );
   }
 

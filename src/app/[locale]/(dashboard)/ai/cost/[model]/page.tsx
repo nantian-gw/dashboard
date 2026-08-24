@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useAICost } from "@/hooks/use-api";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,11 +19,10 @@ const CostTrendChart = dynamic(
 
 export default function AICostModelPage() {
   const t = useTranslations();
-  const locale = useLocale();
   const params = useParams();
   const model = decodeURIComponent(params.model as string);
 
-  const { data, isLoading, error } = useAICost("30d");
+  const { data, isLoading, error, refetch } = useAICost("30d");
 
   const modelData = data?.byModel.find((m) => m.model === model);
   const modelTrend = data?.trend.filter((d) => d.model === model) ?? [];
@@ -31,12 +31,12 @@ export default function AICostModelPage() {
     return (
       <div className="space-y-6">
         <div>
-          <Link href={`/${locale}/ai/cost`}>
+          <LocalizedLink href="/ai/cost">
             <Button variant="ghost" size="sm" className="mb-2 -ml-2">
               <ArrowLeft className="mr-1 h-4 w-4" />
               {t("ai.cost.back_to_cost")}
             </Button>
-          </Link>
+          </LocalizedLink>
           <h1 className="text-3xl font-bold">{model}</h1>
           <p className="text-muted-foreground">{t("pages.ai.costDetail.subtitle")}</p>
         </div>
@@ -61,20 +61,23 @@ export default function AICostModelPage() {
     return (
       <div className="space-y-6">
         <div>
-          <Link href={`/${locale}/ai/cost`}>
+          <LocalizedLink href="/ai/cost">
             <Button variant="ghost" size="sm" className="mb-2 -ml-2">
               <ArrowLeft className="mr-1 h-4 w-4" />
               {t("ai.cost.back_to_cost")}
             </Button>
-          </Link>
+          </LocalizedLink>
           <h1 className="text-3xl font-bold">{model}</h1>
           <p className="text-muted-foreground">{t("pages.ai.costDetail.subtitle")}</p>
         </div>
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load cost data: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="error"
+          title={t("states.load_failed")}
+          description={t("states.load_failed_description")}
+          detail={(error as Error).message}
+          actionLabel={t("states.retry")}
+          onAction={() => void refetch()}
+        />
       </div>
     );
   }
@@ -83,20 +86,20 @@ export default function AICostModelPage() {
     return (
       <div className="space-y-6">
         <div>
-          <Link href={`/${locale}/ai/cost`}>
+          <LocalizedLink href="/ai/cost">
             <Button variant="ghost" size="sm" className="mb-2 -ml-2">
               <ArrowLeft className="mr-1 h-4 w-4" />
               {t("ai.cost.back_to_cost")}
             </Button>
-          </Link>
+          </LocalizedLink>
           <h1 className="text-3xl font-bold">{model}</h1>
           <p className="text-muted-foreground">{t("pages.ai.costDetail.subtitle")}</p>
         </div>
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Model &quot;{model}&quot; not found in cost data.
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="empty"
+          title={t("states.no_data")}
+          description={t("ai.cost.model_not_found", { model })}
+        />
       </div>
     );
   }
@@ -104,12 +107,12 @@ export default function AICostModelPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/${locale}/ai/cost`}>
+        <LocalizedLink href="/ai/cost">
           <Button variant="ghost" size="sm" className="mb-2 -ml-2">
             <ArrowLeft className="mr-1 h-4 w-4" />
             {t("ai.cost.back_to_cost")}
           </Button>
-        </Link>
+        </LocalizedLink>
         <h1 className="text-3xl font-bold">{model}</h1>
         <p className="text-muted-foreground">{t("pages.ai.costDetail.subtitle")}</p>
       </div>

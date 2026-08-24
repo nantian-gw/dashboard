@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -8,6 +8,27 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 function readSource(relativePath) {
   return readFileSync(resolve(root, relativePath), "utf8");
+}
+
+function readSourcesUnder(relativeDir) {
+  const base = resolve(root, relativeDir);
+  const files = [];
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const fullPath = resolve(dir, entry);
+      const stat = statSync(fullPath);
+      if (stat.isDirectory()) {
+        visit(fullPath);
+      } else if (/\.(tsx?|jsx?)$/.test(entry)) {
+        files.push({
+          path: fullPath.slice(root.length + 1),
+          source: readFileSync(fullPath, "utf8"),
+        });
+      }
+    }
+  };
+  visit(base);
+  return files;
 }
 
 test("root app entrypoint redirects straight to the localized login page", () => {
@@ -254,6 +275,64 @@ test("sidebar navigation is plugin-driven instead of hard-coded optional modules
   );
   assert.match(source, /getEnabledNavItems/, "sidebar nav must read plugin nav registrations");
   assert.match(source, /useDashboardCapabilities/, "sidebar nav must filter by runtime capabilities");
+  assert.match(source, /navGroups/, "sidebar nav must group enabled plugin entries");
+  assert.match(source, /nav\.groups\.\$\{group\.id\}/, "sidebar nav group headings must be localized");
+  assert.match(source, /isActivePath/, "sidebar nav must use explicit route-boundary active matching");
+  assert.doesNotMatch(source, /pathname\.includes/, "sidebar nav must not use broad substring matching for active state");
+});
+
+test("core dashboard pages use shared state surfaces instead of raw exception blocks", () => {
+  const stateSource = readSource("src/components/dashboard/page-state.tsx");
+  assert.match(stateSource, /PageStateCard/, "shared page state card must exist");
+  assert.match(stateSource, /EmptyTableRow/, "shared empty table row must exist");
+
+  for (const page of [
+    "src/app/[locale]/(dashboard)/gateways/page.tsx",
+    "src/app/[locale]/(dashboard)/routes/page.tsx",
+    "src/app/[locale]/(dashboard)/nodes/page.tsx",
+    "src/app/[locale]/(dashboard)/diagnostics/page.tsx",
+  ]) {
+    const source = readSource(page);
+    assert.match(source, /PageStateCard/, `${page} must use the shared error state`);
+    assert.doesNotMatch(source, /Failed to load (gateways|routes|nodes|diagnostics)/, `${page} must not render raw load exceptions`);
+  }
+
+  for (const page of [
+    "src/app/[locale]/(dashboard)/gateways/page.tsx",
+    "src/app/[locale]/(dashboard)/routes/page.tsx",
+    "src/app/[locale]/(dashboard)/nodes/page.tsx",
+  ]) {
+    const source = readSource(page);
+    assert.match(source, /EmptyTableRow/, `${page} must use the shared empty table state`);
+  }
+});
+
+test("dashboard route pages do not render raw load exception strings", () => {
+  for (const { path, source } of readSourcesUnder("src/app/[locale]/(dashboard)")) {
+    assert.doesNotMatch(source, /Failed to load/, `${path} must use shared load failure state instead of raw exception text`);
+  }
+});
+
+test("dashboard pages use client-side router navigation instead of full reloads", () => {
+  for (const { path, source } of readSourcesUnder("src/app/[locale]/(dashboard)")) {
+    assert.doesNotMatch(source, /window\.location\.href/, `${path} must not force a full page reload`);
+    assert.doesNotMatch(source, /\balert\(/, `${path} must not show blocking browser alert dialogs`);
+  }
+});
+
+test("dashboard links use shared localized navigation instead of manual locale hrefs", () => {
+  for (const rootDir of [
+    "src/app/[locale]/(dashboard)",
+    "src/components/dashboard",
+  ]) {
+    for (const { path, source } of readSourcesUnder(rootDir)) {
+      assert.doesNotMatch(
+        source,
+        /href=\{`\/\$\{locale\}\//,
+        `${path} must use LocalizedLink or localizeDashboardPath instead of manual locale hrefs`
+      );
+    }
+  }
 });
 
 test("dashboard locale layout installs the capability provider", () => {
@@ -685,13 +764,13 @@ test("dashboard shared navigation wrappers localize in-app routes", () => {
   );
   assert.match(
     routerSource,
-    /router\.push\(localizeDashboardPath\(locale, href\)/,
-    "useLocalizedDashboardRouter must localize push targets"
+    /router\.push\(localizedHref, options\)/,
+    "useLocalizedDashboardRouter must use the computed localized push target"
   );
   assert.match(
     routerSource,
-    /router\.replace\(localizeDashboardPath\(locale, href\)/,
-    "useLocalizedDashboardRouter must localize replace targets"
+    /router\.replace\(localizedHref, options\)/,
+    "useLocalizedDashboardRouter must use the computed localized replace target"
   );
   assert.match(
     routerSource,

@@ -5,6 +5,7 @@ import { useBackendTls } from "@/hooks/use-api";
 import type { BackendTlsPolicyRow } from "@/lib/admin-models";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -33,7 +34,7 @@ export default function BackendTlsPage() {
 
 function BackendTlsContent() {
   const t = useTranslations();
-  const { data, isLoading, error } = useBackendTls();
+  const { data, isLoading, error, refetch } = useBackendTls();
 
   const rows = Array.isArray(data) ? data : data?.policies || [];
 
@@ -43,11 +44,14 @@ function BackendTlsContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load backend TLS policies: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -98,11 +102,11 @@ function BackendTlsContent() {
               </TableRow>
             ))}
             {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                  No backend TLS policies found
-                </TableCell>
-              </TableRow>
+              <EmptyTableRow
+                colSpan={5}
+                title={t("states.no_data")}
+                description={t("states.no_results_description")}
+              />
             )}
           </TableBody>
         </Table>

@@ -3,11 +3,12 @@
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 import { useQuery } from "@tanstack/react-query";
 import { controlplane } from "@/lib/api";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { grpcRouteResourceToFormData } from "@/components/resources/grpcroute-form-codec";
 import { httpRouteResourceToFormData } from "@/components/resources/httproute-form-codec";
@@ -79,12 +80,13 @@ function createRouteEditors(onSuccess: () => void): Record<SupportedRouteKind, R
 }
 
 export default function EditRoutePage() {
+  const t = useTranslations();
   const params = useParams();
   const namespace = String(params.namespace || "");
   const name = String(params.name || "");
   const kind = String(params.kind || "HTTPRoute");
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["route", "edit", kind, namespace, name],
     queryFn: () => controlplane.get(`/v1/resources/${kind.toLowerCase()}/${namespace}/${name}`),
     enabled: !!namespace && !!name,
@@ -106,13 +108,14 @@ export default function EditRoutePage() {
 
   if (error || !data) {
     return (
-      <div className="flex justify-center py-8">
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load {kind}: {error instanceof Error ? error.message : "not found"}
-          </CardContent>
-        </Card>
-      </div>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error instanceof Error ? error.message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -120,13 +123,12 @@ export default function EditRoutePage() {
   const renderEditor = routeEditors[kind as SupportedRouteKind];
   if (!renderEditor) {
     return (
-      <div className="flex justify-center py-8">
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Unsupported route kind: {kind}
-          </CardContent>
-        </Card>
-      </div>
+      <PageStateCard
+        variant="empty"
+        title={t("states.no_data")}
+        description={t("states.not_found_description")}
+        detail={kind}
+      />
     );
   }
 

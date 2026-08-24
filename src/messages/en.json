@@ -31,6 +31,11 @@
     "brand_subtitle": "Operations Console"
   },
   "nav": {
+    "groups": {
+      "core": "Operations",
+      "ai": "AI Gateway",
+      "wasm": "Extensions"
+    },
     "overview": "Overview",
     "gateways": "Gateways",
     "routes": "Routes",
@@ -608,6 +613,12 @@
     "resolved_and_attached": "resolved and attached",
     "declared_host_matches": "declared host matches",
     "direct_route_backends": "direct route backends",
+    "total": "Total",
+    "critical": "Critical",
+    "warning": "Warning",
+    "info": "Info",
+    "issues": "Issues",
+    "data_plane_nodes": "Data Plane Nodes",
     "service": "Service",
     "weight": "Weight"
   },
@@ -615,6 +626,16 @@
     "total_suffix_gateways": "{count} gateway(s)",
     "total_suffix_routes": "{count} route(s)",
     "total_suffix_nodes": "{count} node(s)"
+  },
+  "states": {
+    "load_failed": "Unable to load data",
+    "load_failed_description": "The admin API request failed. Check authentication and backend availability, then retry.",
+    "retry": "Retry",
+    "no_results": "No matching resources",
+    "no_results_description": "No resources match the current filters or search query.",
+    "no_data": "No data available",
+    "not_found_description": "The requested resource was not returned by the admin API.",
+    "delete_failed": "Delete failed"
   },
   "actions": {
     "create_gateway": "Create Gateway",
@@ -891,7 +912,8 @@
       "cost": "Cost",
       "no_data": "No cost data available.",
       "back_to_cost": "Back to Cost",
-      "model_overview": "Model Overview"
+      "model_overview": "Model Overview",
+      "model_not_found": "Model \"{model}\" was not found in the current cost data."
     }
   },
   "settings": {

@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useWasmPlugins } from "@/hooks/use-api";
+import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -18,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Pencil, Trash2, Loader2 } from "lucide-react";
 import { deleteResource } from "@/lib/api";
-import Link from "next/link";
+import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 
 interface WasmSource {
   url?: string;
@@ -77,16 +79,16 @@ function getConditions(
 }
 
 export default function WasmPluginDetailPage() {
+  const { push } = useLocalizedDashboardRouter();
   const t = useTranslations();
   const params = useParams();
   const name = decodeURIComponent(params.name as string);
-  const locale = (params as { locale: string }).locale;
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const { data, isLoading, error } = useWasmPlugins();
+  const { data, isLoading, error, refetch } = useWasmPlugins();
   const plugins = data?.plugins || [];
   const plugin = plugins.find((p) => p.name === name);
 
@@ -100,7 +102,7 @@ export default function WasmPluginDetailPage() {
         const text = await res.text();
         throw new Error(text || `Delete failed: ${res.status}`);
       }
-      window.location.href = `/${locale}/wasm/plugins`;
+      push("/wasm/plugins");
     } catch (err) {
       setDeleteError((err as Error).message);
     } finally {
@@ -123,21 +125,24 @@ export default function WasmPluginDetailPage() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load Wasm Plugin: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   if (!plugin) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Wasm Plugin not found.
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="empty"
+        title={t("states.no_data")}
+        description={t("states.not_found_description")}
+      />
     );
   }
 
@@ -152,11 +157,11 @@ export default function WasmPluginDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Link href={`/${locale}/wasm/plugins`}>
+        <LocalizedLink href="/wasm/plugins">
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-        </Link>
+        </LocalizedLink>
         <div className="flex-1">
           <h1 className="text-3xl font-bold">{plugin.name ?? ""}</h1>
           <p className="text-muted-foreground">
@@ -164,12 +169,12 @@ export default function WasmPluginDetailPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/${locale}/wasm/plugins/${encodeURIComponent(plugin.name ?? "")}/edit`}>
+          <LocalizedLink href={`/wasm/plugins/${encodeURIComponent(plugin.name ?? "")}/edit`}>
             <Button variant="outline" size="sm">
               <Pencil className="h-4 w-4 mr-1" />
               {t("wasm.plugins.edit")}
             </Button>
-          </Link>
+          </LocalizedLink>
           <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-4 w-4 mr-1" />
             {t("wasm.plugins.delete")}

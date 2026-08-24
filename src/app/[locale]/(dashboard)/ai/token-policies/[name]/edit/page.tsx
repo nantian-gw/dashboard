@@ -1,23 +1,27 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { tokenPolicyResourceToFormData } from "@/components/resources/tokenpolicy-form";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
 import { useTokenPolicies } from "@/hooks/use-api";
+import { PageStateCard } from "@/components/dashboard/page-state";
 
 const TokenPolicyForm = dynamic(() => import("@/components/resources/tokenpolicy-form").then((mod) => mod.TokenPolicyForm), {
   loading: () => <PageSkeleton />,
 });
 import { type TokenPolicyRow } from "@/lib/admin-models";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
+import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 
 export default function EditTokenPolicyPage() {
+  const t = useTranslations();
+  const { push } = useLocalizedDashboardRouter();
   const params = useParams();
   const name = String(params.name || "");
 
-  const { data, isLoading, error } = useTokenPolicies();
+  const { data, isLoading, error, refetch } = useTokenPolicies();
 
   let resourceData: Record<string, unknown> | null = null;
   if (data) {
@@ -39,11 +43,14 @@ export default function EditTokenPolicyPage() {
 
   if (error || !resourceData) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load TokenPolicy: {error ? (error as Error).message : `"${name}" not found`}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error ? (error as Error).message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -52,8 +59,7 @@ export default function EditTokenPolicyPage() {
       mode="edit"
       initialData={tokenPolicyResourceToFormData(resourceData)}
       onSuccess={() => {
-        const locale = String(params.locale || "en");
-        window.location.href = `/${locale}/ai/token-policies`;
+        push("/ai/token-policies");
       }}
     />
   );

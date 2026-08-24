@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useReferenceGrant } from "@/hooks/use-api";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -13,9 +15,11 @@ import { toYaml } from "@/lib/admin-models";
 import { deleteResource } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
+import { toast } from "sonner";
 
 export default function ReferenceGrantDetailPage() {
   const { push } = useLocalizedDashboardRouter();
+  const t = useTranslations();
   const params = useParams();
   const namespace = params.namespace as string;
   const name = params.name as string;
@@ -28,12 +32,14 @@ export default function ReferenceGrantDetailPage() {
       await deleteResource(`/v1/resources/referencegrant/${namespace}/${name}`);
       push("/reference-grants");
     } catch (err) {
-      alert("Failed to delete: " + ((err as Error).message || "unknown error"));
+      toast.error(t("states.delete_failed"), {
+        description: (err as Error).message || "unknown error",
+      });
       setDeleteLoading(false);
     }
   };
 
-  const { data: grant, isLoading, error } = useReferenceGrant(namespace, name);
+  const { data: grant, isLoading, error, refetch } = useReferenceGrant(namespace, name);
 
   if (isLoading) {
     return (
@@ -46,11 +52,14 @@ export default function ReferenceGrantDetailPage() {
 
   if (error || !grant) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load ReferenceGrant: {(error as Error)?.message || "Not found"}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error instanceof Error ? error.message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 

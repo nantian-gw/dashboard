@@ -1,21 +1,21 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
+import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 
 const TLSRouteForm = dynamic(() => import("@/components/resources/tlsroute-form").then((mod) => mod.TLSRouteForm), {
   loading: () => <PageSkeleton />,
 });
 
 export default function CreateTLSRoutePage() {
-  const locale = (useParams() as { locale: string }).locale;
+  const { push } = useLocalizedDashboardRouter();
 
   return (
     <TLSRouteForm
       mode="create"
       onSuccess={() => {
-        window.location.href = `/${locale}/routes`;
+        push("/routes");
       }}
     />
   );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAIServices } from "@/hooks/use-api";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { ModelCard } from "@/components/ai/model-card";
 import { ModelSelector } from "@/components/ai/model-selector";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Plus } from "lucide-react";
 
 export default function AIServicesPage() {
   const t = useTranslations();
-  const { data, isLoading, error } = useAIServices();
+  const { data, isLoading, error, refetch } = useAIServices();
   const [selectedModel, setSelectedModel] = useState("all");
 
   const services = Array.isArray(data) ? data : [];
@@ -65,11 +66,14 @@ export default function AIServicesPage() {
       )}
 
       {error && (
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load AI services: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="error"
+          title={t("states.load_failed")}
+          description={t("states.load_failed_description")}
+          detail={(error as Error).message}
+          actionLabel={t("states.retry")}
+          onAction={() => void refetch()}
+        />
       )}
 
       {data && (
@@ -78,9 +82,12 @@ export default function AIServicesPage() {
             <ModelCard key={`${service.namespace}-${service.name}`} service={service} />
           ))}
           {filtered.length === 0 && (
-            <p className="col-span-full py-8 text-center text-muted-foreground">
-              No AI services found.
-            </p>
+            <PageStateCard
+              variant="empty"
+              title={t("states.no_results")}
+              description={t("states.no_results_description")}
+              className="col-span-full"
+            />
           )}
         </div>
       )}

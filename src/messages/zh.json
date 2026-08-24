@@ -31,11 +31,17 @@
     "brand_subtitle": "运维控制台"
   },
   "nav": {
+    "groups": {
+      "core": "运维",
+      "ai": "AI 网关",
+      "wasm": "扩展"
+    },
     "overview": "概览",
     "gateways": "网关",
     "routes": "路由",
     "reference_grants": "跨命名空间授权",
     "backend_tls": "后端 TLS",
+    "backend_lb": "后端负载均衡",
     "token_policies": "令牌策略",
     "nodes": "节点",
     "diagnostics": "诊断",
@@ -560,6 +566,12 @@
     "resolved_and_attached": "已解析并挂载",
     "declared_host_matches": "已声明主机匹配",
     "direct_route_backends": "直接路由后端",
+    "total": "总数",
+    "critical": "严重",
+    "warning": "警告",
+    "info": "信息",
+    "issues": "问题",
+    "data_plane_nodes": "数据面节点",
     "service": "服务",
     "weight": "权重"
   },
@@ -568,10 +580,21 @@
     "total_suffix_routes": "{count} 条路由",
     "total_suffix_nodes": "{count} 个节点"
   },
+  "states": {
+    "load_failed": "无法加载数据",
+    "load_failed_description": "管理 API 请求失败。请检查认证和后端可用性，然后重试。",
+    "retry": "重试",
+    "no_results": "没有匹配的资源",
+    "no_results_description": "当前筛选或搜索条件下没有匹配资源。",
+    "no_data": "暂无数据",
+    "not_found_description": "管理 API 未返回请求的资源。",
+    "delete_failed": "删除失败"
+  },
   "actions": {
     "create_gateway": "创建网关",
     "create_route": "创建路由",
     "create_backend_tls": "创建 BackendTLSPolicy",
+    "create_backend_lb": "创建 BackendLBPolicy",
     "create_reference_grant": "创建 ReferenceGrant",
     "create_ai_service": "创建 AIService",
     "create_token_policy": "创建 TokenPolicy"
@@ -842,7 +865,8 @@
       "cost": "成本",
       "no_data": "暂无成本数据。",
       "back_to_cost": "返回成本",
-      "model_overview": "模型概览"
+      "model_overview": "模型概览",
+      "model_not_found": "当前成本数据中未找到模型“{model}”。"
     }
   },
   "settings": {

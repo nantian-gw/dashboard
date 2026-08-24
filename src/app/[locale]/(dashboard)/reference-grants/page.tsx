@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useReferenceGrants } from "@/hooks/use-api";
 import { type ManagedResource } from "@/lib/admin-models";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -47,7 +48,7 @@ export default function ReferenceGrantsPage() {
 
 function ReferenceGrantsContent() {
   const t = useTranslations();
-  const { data, isLoading, error } = useReferenceGrants();
+  const { data, isLoading, error, refetch } = useReferenceGrants();
 
   const rows = data?.grants || [];
 
@@ -57,11 +58,14 @@ function ReferenceGrantsContent() {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load ReferenceGrants: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
@@ -114,11 +118,11 @@ function ReferenceGrantsContent() {
               );
             })}
             {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                  No ReferenceGrants found
-                </TableCell>
-              </TableRow>
+              <EmptyTableRow
+                colSpan={4}
+                title={t("states.no_data")}
+                description={t("states.no_results_description")}
+              />
             )}
           </TableBody>
         </Table>

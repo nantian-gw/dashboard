@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useAITokenUsage } from "@/hooks/use-api";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ type TimeRange = "24h" | "7d" | "30d";
 export default function AIUsagePage() {
   const t = useTranslations();
   const [timeRange, setTimeRange] = useState<TimeRange>("24h");
-  const { data, isLoading, error } = useAITokenUsage();
+  const { data, isLoading, error, refetch } = useAITokenUsage();
 
   const usage = Array.isArray(data) ? data : [];
 
@@ -64,11 +65,14 @@ export default function AIUsagePage() {
           <h1 className="text-3xl font-bold">{t("pages.ai.usage.title")}</h1>
           <p className="text-muted-foreground">{t("pages.ai.usage.subtitle")}</p>
         </div>
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Failed to load token usage: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <PageStateCard
+          variant="error"
+          title={t("states.load_failed")}
+          description={t("states.load_failed_description")}
+          detail={(error as Error).message}
+          actionLabel={t("states.retry")}
+          onAction={() => void refetch()}
+        />
       </div>
     );
   }

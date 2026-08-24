@@ -16,36 +16,65 @@ import {
 } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 
+function normalizePathname(pathname: string) {
+  const [, firstSegment, ...rest] = pathname.split("/");
+  if (firstSegment === "en" || firstSegment === "zh") {
+    return `/${rest.join("/")}` || "/";
+  }
+  return pathname || "/";
+}
+
+function isActivePath(pathname: string, href: string) {
+  const normalized = normalizePathname(pathname);
+  return normalized === href || normalized.startsWith(`${href}/`);
+}
+
 const NavContent = memo(function NavContent() {
   const t = useTranslations();
   const pathname = usePathname();
   const { capabilities } = useDashboardCapabilitiesState();
-  const navItems = getEnabledNavItems(dashboardPlugins, capabilities);
+  const enabledHrefs = new Set(
+    getEnabledNavItems(dashboardPlugins, capabilities).map((item) => item.href)
+  );
+  const navGroups = dashboardPlugins
+    .map((plugin) => ({
+      id: plugin.id,
+      items: plugin.navItems.filter((item) => enabledHrefs.has(item.href)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
-    <nav className="flex flex-col gap-1 p-4">
+    <nav className="flex flex-col gap-4 p-4">
       <div className="mb-4 px-2">
         <h1 className="text-lg font-semibold">Nantian Gateway</h1>
         <p className="text-xs text-muted-foreground">{t("shell.brand_subtitle")}</p>
       </div>
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = pathname.includes(item.href);
-        return (
-          <LocalizedLink key={item.href} href={item.href}>
-            <Button
-              variant={isActive ? "secondary" : "ghost"}
-              className={cn(
-                "w-full justify-start gap-2",
-                isActive && "bg-muted font-medium"
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {t(item.labelKey)}
-            </Button>
-          </LocalizedLink>
-        );
-      })}
+
+      {navGroups.map((group) => (
+        <div key={group.id} className="space-y-1">
+          <p className="px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t(`nav.groups.${group.id}`)}
+          </p>
+          {group.items.map((item) => {
+            const Icon = item.icon;
+            const isActive = isActivePath(pathname, item.href);
+            return (
+              <LocalizedLink key={item.href} href={item.href}>
+                <Button
+                  variant={isActive ? "secondary" : "ghost"}
+                  className={cn(
+                    "h-9 w-full justify-start gap-2 px-2",
+                    isActive && "bg-muted font-medium"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="truncate">{t(item.labelKey)}</span>
+                </Button>
+              </LocalizedLink>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 });

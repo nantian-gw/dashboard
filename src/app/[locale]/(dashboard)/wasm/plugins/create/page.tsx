@@ -1,19 +1,19 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
+import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
 
 const WasmPluginForm = dynamic(() => import("@/components/resources/wasmplugin-form").then((mod) => mod.WasmPluginForm), {
   loading: () => <PageSkeleton />,
 });
 
 export default function CreateWasmPluginPage() {
-  const locale = (useParams() as { locale: string }).locale;
+  const { push } = useLocalizedDashboardRouter();
   return (
     <WasmPluginForm
       mode="create"
-      onSuccess={() => { window.location.href = `/${locale}/wasm/plugins`; }}
+      onSuccess={() => push("/wasm/plugins")}
     />
   );
 }

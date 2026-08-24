@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { ClampText } from "@/components/dashboard/clamp-text";
 import { SelectRouteTypeDialog } from "@/components/dashboard/select-route-type-dialog";
+import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -111,7 +112,7 @@ export default function RoutesPage() {
 
 function RoutesContent({ search }: { search: string }) {
   const t = useTranslations();
-  const { data, isLoading, error } = useRoutes();
+  const { data, isLoading, error, refetch } = useRoutes();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [kindFilter, setKindFilter] = useState<Set<string>>(new Set());
   const [namespaceFilter, setNamespaceFilter] = useState<Set<string>>(new Set());
@@ -202,21 +203,24 @@ function RoutesContent({ search }: { search: string }) {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load routes: {(error as Error).message}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={t("states.load_failed_description")}
+        detail={(error as Error).message}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Total Routes" value={rows.length} />
-        <KpiCard label="Accepted" value={acceptedCount} />
-        <KpiCard label="Hostnames" value={hostnameCount} />
-        <KpiCard label="Backends" value={backendCount} />
+        <KpiCard label={`${t("labels.total")} ${t("labels.routes")}`} value={rows.length} />
+        <KpiCard label={t("labels.accepted")} value={acceptedCount} />
+        <KpiCard label={t("labels.hostnames")} value={hostnameCount} />
+        <KpiCard label={t("labels.backends")} value={backendCount} />
       </div>
 
       <Card>
@@ -291,11 +295,11 @@ function RoutesContent({ search }: { search: string }) {
                 );
               })}
               {filtered.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    No routes found
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow
+                  colSpan={6}
+                  title={t("states.no_results")}
+                  description={t("states.no_results_description")}
+                />
               )}
             </TableBody>
           </Table>

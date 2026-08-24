@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { PageStateCard } from "@/components/dashboard/page-state";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,9 +16,11 @@ import { type BackendLbPolicyRow } from "@/lib/admin-models";
 import { deleteResource } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";
+import { toast } from "sonner";
 
 export default function BackendLbPolicyDetailPage() {
   const { push } = useLocalizedDashboardRouter();
+  const t = useTranslations();
   const params = useParams();
   const namespace = String(params.namespace || "");
   const name = String(params.name || "");
@@ -29,12 +33,14 @@ export default function BackendLbPolicyDetailPage() {
       await deleteResource(`/v1/resources/backendlbpolicy/${namespace}/${name}`);
       push("/backend-lb-policy");
     } catch (err) {
-      alert("Failed to delete: " + ((err as Error).message || "unknown error"));
+      toast.error(t("states.delete_failed"), {
+        description: (err as Error).message || "unknown error",
+      });
       setDeleteLoading(false);
     }
   };
 
-  const { data, isLoading, error } = useBackendLb();
+  const { data, isLoading, error, refetch } = useBackendLb();
   const policies = Array.isArray(data) ? data : data?.policies || [];
   const policy = policies.find(
     (p: BackendLbPolicyRow) => p.name === name && p.namespace === namespace
@@ -51,12 +57,14 @@ export default function BackendLbPolicyDetailPage() {
 
   if (error || !policy) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          Failed to load BackendLBPolicy:{" "}
-          {error ? (error as Error).message : "not found"}
-        </CardContent>
-      </Card>
+      <PageStateCard
+        variant="error"
+        title={t("states.load_failed")}
+        description={error ? t("states.load_failed_description") : t("states.not_found_description")}
+        detail={error ? (error as Error).message : undefined}
+        actionLabel={t("states.retry")}
+        onAction={() => void refetch()}
+      />
     );
   }
 
