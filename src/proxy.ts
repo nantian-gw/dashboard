@@ -8,6 +8,12 @@ import { generateCsrfToken, getCsrfCookieHeader } from "@/lib/csrf";
 const intlMiddleware = createIntlMiddleware(routing);
 
 const I18N_EXCLUDED = ["/api", "/healthz", "/_next", "/_vercel"];
+const AUTH_SESSION_COOKIE_NAMES = [
+  "authjs.session-token",
+  "__Secure-authjs.session-token",
+  "next-auth.session-token",
+  "__Secure-next-auth.session-token",
+];
 const HSTS_HEADER_VALUE = "max-age=31536000; includeSubDomains";
 
 function generateNonce(): string {
@@ -34,20 +40,29 @@ function cspWithNonce(nonce: string): string {
   ].join("; ");
 }
 
-function withRuntimeSecurityHeaders(response: NextResponse, nonce: string | undefined, request: NextRequest): NextResponse {
+function hasAuthSessionCookie(request: NextRequest): boolean {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  return AUTH_SESSION_COOKIE_NAMES.some((cookieName) => {
+    if (request.cookies.has(cookieName)) return true;
+    return cookieHeader
+      .split(";")
+      .map((value) => value.trim())
+      .some((value) => value.startsWith(`${cookieName}=`));
+  });
+}
+
+function withRuntimeSecurityHeaders(response: NextResponse, request: NextRequest, nonce?: string): NextResponse {
   if (nonce) {
     response.headers.set("Content-Security-Policy", cspWithNonce(nonce));
-  }
 
-  // Set CSRF token cookie on page responses (not API routes).
-  // Use append() to avoid overwriting NextAuth's session cookie.
-  // Secure flag is only set when the request arrives over HTTPS (or
-  // X-Forwarded-Proto: https), so the cookie works on HTTP dev setups too.
-  const isSecure =
-    request.nextUrl.protocol === "https:" ||
-    request.headers.get("x-forwarded-proto") === "https";
-  const csrfToken = generateCsrfToken();
-  response.headers.append("Set-Cookie", getCsrfCookieHeader(csrfToken, { secure: isSecure }));
+    // Set CSRF token cookie on page responses only. API routes are protected by
+    // the current page cookie and should not rotate Set-Cookie on polling reads.
+    const isSecure =
+      request.nextUrl.protocol === "https:" ||
+      request.headers.get("x-forwarded-proto") === "https";
+    const csrfToken = generateCsrfToken();
+    response.headers.append("Set-Cookie", getCsrfCookieHeader(csrfToken, { secure: isSecure }));
+  }
 
   if (process.env.DASHBOARD_ENABLE_HSTS === "true") {
     response.headers.set("Strict-Transport-Security", HSTS_HEADER_VALUE);
@@ -58,44 +73,44 @@ function withRuntimeSecurityHeaders(response: NextResponse, nonce: string | unde
 
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const nonce = generateNonce();
 
   if (isI18nExcluded(pathname)) {
-    return withRuntimeSecurityHeaders(NextResponse.next(), nonce, request);
+    return withRuntimeSecurityHeaders(NextResponse.next(), request);
   }
+
+  const nonce = generateNonce();
 
   if (pathname === "/") {
     return withRuntimeSecurityHeaders(
       NextResponse.redirect(new URL(`/${routing.defaultLocale}/login`, request.url)),
-      nonce, request
+      request, nonce
     );
   }
 
   const loginMatch = pathname.match(/^\/([a-z]{2})\/login/);
   if (loginMatch) {
     const locale = loginMatch[1];
-    const session = await auth();
+    const session = hasAuthSessionCookie(request) ? await auth() : null;
     if (session) {
       return withRuntimeSecurityHeaders(
         NextResponse.redirect(new URL(`/${locale}/overview`, request.url)),
-        nonce, request
+        request, nonce
       );
     }
-    return withRuntimeSecurityHeaders(intlMiddleware(request), nonce, request);
+    return withRuntimeSecurityHeaders(intlMiddleware(request), request, nonce);
   }
 
-  const session = await auth();
-  if (!session) {
+  if (!hasAuthSessionCookie(request)) {
     const match = pathname.match(/^\/([a-z]{2})/);
     const locale = match && routing.locales.includes(match[1] as "en" | "zh")
       ? match[1]
       : routing.defaultLocale;
     const loginUrl = new URL(`/${locale}/login`, request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
-    return withRuntimeSecurityHeaders(NextResponse.redirect(loginUrl), nonce, request);
+    return withRuntimeSecurityHeaders(NextResponse.redirect(loginUrl), request, nonce);
   }
 
-  return withRuntimeSecurityHeaders(intlMiddleware(request), nonce, request);
+  return withRuntimeSecurityHeaders(intlMiddleware(request), request, nonce);
 }
 
 export const config = {

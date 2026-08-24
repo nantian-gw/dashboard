@@ -44,7 +44,7 @@ const NavContent = memo(function NavContent() {
     .filter((group) => group.items.length > 0);
 
   return (
-    <nav className="flex flex-col gap-4 p-4">
+    <nav className="flex h-full flex-col gap-4 overflow-y-auto p-4">
       <div className="mb-4 px-2">
         <h1 className="text-lg font-semibold">Nantian Gateway</h1>
         <p className="text-xs text-muted-foreground">{t("shell.brand_subtitle")}</p>
@@ -81,23 +81,24 @@ const NavContent = memo(function NavContent() {
 
 export function SidebarNav() {
   return (
-    <>
-      <aside className="hidden w-64 flex-col border-r bg-card md:flex">
-        <NavContent />
-      </aside>
+    <aside className="hidden w-64 shrink-0 flex-col border-r bg-card md:flex">
+      <NavContent />
+    </aside>
+  );
+}
 
-      <div className="flex md:hidden">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="m-2">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
-            <NavContent />
-          </SheetContent>
-        </Sheet>
-      </div>
-    </>
+export function MobileSidebarNav() {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="shrink-0 md:hidden">
+          <Menu className="h-5 w-5" />
+          <span className="sr-only">Open navigation</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-64 p-0">
+        <NavContent />
+      </SheetContent>
+    </Sheet>
   );
 }

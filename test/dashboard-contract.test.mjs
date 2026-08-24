@@ -278,7 +278,10 @@ test("sidebar navigation is plugin-driven instead of hard-coded optional modules
   assert.match(source, /navGroups/, "sidebar nav must group enabled plugin entries");
   assert.match(source, /nav\.groups\.\$\{group\.id\}/, "sidebar nav group headings must be localized");
   assert.match(source, /isActivePath/, "sidebar nav must use explicit route-boundary active matching");
+  assert.match(source, /export function MobileSidebarNav/, "sidebar nav must expose a mobile trigger for the top bar");
+  assert.match(source, /overflow-y-auto/, "sidebar nav must scroll long grouped navigation lists");
   assert.doesNotMatch(source, /pathname\.includes/, "sidebar nav must not use broad substring matching for active state");
+  assert.doesNotMatch(source, /<div className="flex md:hidden">/, "sidebar nav must not render a mobile trigger as a main layout sibling");
 });
 
 test("core dashboard pages use shared state surfaces instead of raw exception blocks", () => {
@@ -705,11 +708,11 @@ test("feature gate renders a controlled unavailable state", () => {
   const source = readSource("src/components/dashboard/capability-gate.tsx");
   assert.match(source, /FeatureUnavailable/, "capability gate must render the shared unavailable view");
   assert.match(source, /useDashboardCapabilitiesState/, "capability gate must read runtime capabilities");
-  assert.match(source, /useDashboardCapabilities/, "capability gate must inspect capability query failures");
+  assert.doesNotMatch(source, /useDashboardCapabilities\(/, "capability gate must not issue a duplicate capability query");
   assert.match(source, /404/, "capability gate must only treat missing capability endpoint as unavailable");
   assert.match(
     source,
-    /capabilityQuery\.error\s*&&\s*!capabilityQuery\.data/,
+    /error\s*&&\s*!hasRemoteCapabilities/,
     "capability gate must only bypass unavailable handling when there is no usable cached capability state"
   );
 });
@@ -940,6 +943,11 @@ test("top bar isolates pathname-sensitive rendering from unrelated shell control
     /TopBarLocaleSwitcher/,
     "TopBar must delegate locale path switching into its own child component"
   );
+  assert.match(
+    topBarSource,
+    /MobileSidebarNav/,
+    "TopBar must host the mobile sidebar trigger inside the header"
+  );
   assert.doesNotMatch(
     topBarSource,
     /usePathname/,
@@ -962,9 +970,19 @@ test("top bar isolates pathname-sensitive rendering from unrelated shell control
     "TopBarPageTitle must be the pathname-aware rendering boundary"
   );
   assert.match(
+    titleSource,
+    /truncate/,
+    "TopBarPageTitle must truncate long route titles instead of pushing header controls"
+  );
+  assert.match(
     actionsSource,
     /GlobalSearch/,
     "TopBarActions must host the search box outside the pathname boundary"
+  );
+  assert.match(
+    actionsSource,
+    /hidden md:block/,
+    "TopBarActions must hide the wide search input on compact headers"
   );
   assert.match(
     localeSource,

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { AICostSummary } from "@/hooks/use-api/use-ai";
 
 const CostByModelChart = dynamic(
   () => import("@/components/ai/cost-by-model-chart").then((m) => m.CostByModelChart),
@@ -27,6 +28,14 @@ const ModelCostTable = dynamic(
 );
 
 type TimeRange = "24h" | "7d" | "30d";
+
+const EMPTY_COST: AICostSummary = {
+  totalCost: 0,
+  todayCost: 0,
+  monthCost: 0,
+  byModel: [],
+  trend: [],
+};
 
 export default function AICostPage() {
   const t = useTranslations();
@@ -108,6 +117,8 @@ export default function AICostPage() {
     );
   }
 
+  const cost = data ?? EMPTY_COST;
+
   return (
     <div className="space-y-6">
       <div>
@@ -130,9 +141,9 @@ export default function AICostPage() {
       </div>
 
       <CostSummaryCards
-        totalCost={data!.totalCost}
-        todayCost={data!.todayCost}
-        monthCost={data!.monthCost}
+        totalCost={cost.totalCost}
+        todayCost={cost.todayCost}
+        monthCost={cost.monthCost}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -141,7 +152,7 @@ export default function AICostPage() {
             <CardTitle>{t("ai.cost.cost_by_model")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <CostByModelChart data={data!.byModel} />
+            <CostByModelChart data={cost.byModel} />
           </CardContent>
         </Card>
         <Card>
@@ -149,7 +160,7 @@ export default function AICostPage() {
             <CardTitle>{t("ai.cost.cost_trend")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <CostTrendChart data={data!.trend} />
+            <CostTrendChart data={cost.trend} />
           </CardContent>
         </Card>
       </div>
@@ -159,7 +170,7 @@ export default function AICostPage() {
           <CardTitle>{t("ai.cost.model_cost_table")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ModelCostTable data={data!.byModel} />
+          <ModelCostTable data={cost.byModel} />
         </CardContent>
       </Card>
     </div>

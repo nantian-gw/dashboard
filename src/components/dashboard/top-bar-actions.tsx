@@ -16,7 +16,9 @@ export function TopBarActions() {
 
   return (
     <>
-      <GlobalSearch />
+      <div className="hidden md:block">
+        <GlobalSearch />
+      </div>
       <Button
         variant="ghost"
         size="icon"

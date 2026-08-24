@@ -220,6 +220,8 @@ export default function CircuitBreakerPage() {
     );
   }
 
+  const rows = data ?? [];
+
   return (
     <div className="space-y-6">
       <div>
@@ -230,8 +232,8 @@ export default function CircuitBreakerPage() {
           {t("pages.circuitBreaker.subtitle")}
         </p>
       </div>
-      <SummaryCards rows={data!} />
-      <CircuitBreakerTable rows={data!} />
+      <SummaryCards rows={rows} />
+      <CircuitBreakerTable rows={rows} />
     </div>
   );
 }

@@ -91,7 +91,7 @@ function loadProxy({ parentEnv = {}, env = {}, authImpl = async () => null } = {
       };
     }
     if (specifier === "./i18n/routing") {
-      return { routing: { defaultLocale: "en" } };
+      return { routing: { defaultLocale: "en", locales: ["en", "zh"] } };
     }
     if (specifier === "next/server") {
       return {
@@ -119,12 +119,21 @@ function loadProxy({ parentEnv = {}, env = {}, authImpl = async () => null } = {
 
   return {
     proxy: cjsModule.exports.default,
-    createRequest(pathname) {
+    createRequest(pathname, init = {}) {
       const url = new URL(pathname, "http://dashboard.test");
+      const headers = new Headers(init.headers);
       return {
         url: url.toString(),
         nextUrl: { pathname, protocol: "http:" },
-        headers: new Headers(),
+        headers,
+        cookies: {
+          has: (name) =>
+            headers
+              .get("cookie")
+              ?.split(";")
+              .map((value) => value.trim())
+              .some((value) => value.startsWith(`${name}=`)) ?? false,
+        },
       };
     },
   };
@@ -201,6 +210,50 @@ test("dashboard proxy sets CSP with per-request nonce", async () => {
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /object-src 'none'/);
+});
+
+test("dashboard proxy does not rotate page-only headers on API requests", async () => {
+  const { proxy, createRequest } = loadProxy();
+
+  const response = await proxy(createRequest("/api/controlplane/v1/summary"));
+
+  assert.equal(response.headers.get("Content-Security-Policy"), null);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
+
+test("dashboard proxy redirects missing session cookies without calling auth", async () => {
+  let authCalls = 0;
+  const { proxy, createRequest } = loadProxy({
+    authImpl: async () => {
+      authCalls += 1;
+      return null;
+    },
+  });
+
+  const response = await proxy(createRequest("/en/gateways"));
+
+  assert.equal(authCalls, 0);
+  assert.equal(response.type, "redirect");
+  assert.equal(response.url, "http://dashboard.test/en/login?callbackUrl=%2Fen%2Fgateways");
+});
+
+test("dashboard proxy defers session-cookie page validation to the layout", async () => {
+  let authCalls = 0;
+  const { proxy, createRequest } = loadProxy({
+    authImpl: async () => {
+      authCalls += 1;
+      return { user: { name: "Admin" } };
+    },
+  });
+
+  const response = await proxy(createRequest("/en/gateways", {
+    headers: { cookie: "authjs.session-token=session-token" },
+  }));
+
+  assert.equal(authCalls, 0);
+  assert.equal(response.type, "next");
+  assert.ok(response.headers.get("Content-Security-Policy"));
+  assert.ok(response.headers.get("Set-Cookie"));
 });
 
 test("dashboard proxy redirects bare root requests to the localized login page", async () => {

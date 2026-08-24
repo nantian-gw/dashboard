@@ -275,8 +275,12 @@ test("session callback does not expose the bearer token to the browser session",
 
 test("server access token is read from the encrypted Auth.js JWT", async () => {
   let getTokenCall;
+  let authCalls = 0;
   const { getServerAccessToken } = loadAuth({
-    authImpl: async () => ({ user: { name: "Admin" } }),
+    authImpl: async () => {
+      authCalls += 1;
+      return { user: { name: "Admin" } };
+    },
     fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
     getTokenImpl: async (params) => {
       getTokenCall = params;
@@ -291,6 +295,7 @@ test("server access token is read from the encrypted Auth.js JWT", async () => {
   assert.equal(token, "secret-token");
   assert.equal(getTokenCall.secret, "test-auth-secret");
   assert.equal(getTokenCall.secureCookie, false);
+  assert.equal(authCalls, 0);
 });
 
 test("server access token uses secure Auth.js cookie lookup behind HTTPS", async () => {
@@ -313,14 +318,13 @@ test("server access token uses secure Auth.js cookie lookup behind HTTPS", async
   assert.equal(secureCookie, true);
 });
 
-test("server access token is absent when the request has no valid session", async () => {
+test("server access token is absent when the request has no Auth.js JWT", async () => {
   let getTokenCalls = 0;
   const { getServerAccessToken } = loadAuth({
-    authImpl: async () => null,
     fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
     getTokenImpl: async () => {
       getTokenCalls += 1;
-      return { accessToken: "secret-token" };
+      return null;
     },
   });
 
@@ -329,7 +333,23 @@ test("server access token is absent when the request has no valid session", asyn
   );
 
   assert.equal(token, null);
-  assert.equal(getTokenCalls, 0);
+  assert.equal(getTokenCalls, 1);
+});
+
+test("server access token is not discarded by the local refresh timestamp", async () => {
+  const { getServerAccessToken } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: async () => ({
+      accessToken: "secret-token",
+      expiresAt: Date.now() - 1000,
+    }),
+  });
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary")
+  );
+
+  assert.equal(token, "secret-token");
 });
 
 test("authorization rate limit blocks repeated attempts for the same forwarded client", async () => {
