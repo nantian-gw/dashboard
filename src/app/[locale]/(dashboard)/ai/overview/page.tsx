@@ -7,6 +7,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { AIOverview } from "@/hooks/use-api/use-ai";
 
 const TokenChart = dynamic(
   () => import("@/components/ai/token-chart").then((m) => m.TokenChart),
@@ -17,6 +18,14 @@ const LatencyChart = dynamic(
   () => import("@/components/ai/latency-chart").then((m) => m.LatencyChart),
   { ssr: false, loading: () => <Skeleton className="h-[250px] w-full" /> },
 );
+
+const EMPTY_OVERVIEW: AIOverview = {
+  totalServices: 0,
+  totalTokens: 0,
+  totalRequests: 0,
+  averageLatency: 0,
+  activeModels: [],
+};
 
 export default function AIOverviewPage() {
   const t = useTranslations();
@@ -66,6 +75,8 @@ export default function AIOverviewPage() {
     );
   }
 
+  const overview = data ?? EMPTY_OVERVIEW;
+
   return (
     <div className="space-y-6">
       <div>
@@ -74,12 +85,12 @@ export default function AIOverviewPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label={t("ai.total_services")} value={data!.totalServices} />
-        <KpiCard label={t("ai.total_tokens")} value={data!.totalTokens} />
-        <KpiCard label={t("ai.total_requests")} value={data!.totalRequests} />
+        <KpiCard label={t("ai.total_services")} value={overview.totalServices} />
+        <KpiCard label={t("ai.total_tokens")} value={overview.totalTokens} />
+        <KpiCard label={t("ai.total_requests")} value={overview.totalRequests} />
         <KpiCard
           label={t("ai.avg_latency")}
-          value={`${data!.averageLatency.toFixed(1)} ms`}
+          value={`${overview.averageLatency.toFixed(1)} ms`}
         />
       </div>
 

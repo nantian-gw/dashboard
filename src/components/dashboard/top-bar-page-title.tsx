@@ -8,5 +8,5 @@ export const TopBarPageTitle = memo(function TopBarPageTitle() {
   const pathname = usePathname();
   const pageTitle = getDashboardPageTitle(pathname);
 
-  return <h2 className="font-semibold capitalize">{pageTitle}</h2>;
+  return <h2 className="min-w-0 truncate font-semibold capitalize">{pageTitle}</h2>;
 });

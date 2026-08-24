@@ -3,7 +3,6 @@
 import { FeatureUnavailable } from "@/components/dashboard/feature-unavailable";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
 import { useDashboardCapabilitiesState } from "@/components/dashboard/dashboard-capabilities-provider";
-import { useDashboardCapabilities } from "@/hooks/use-api";
 import type { DashboardCapabilityKey } from "@/lib/dashboard-capabilities";
 
 export function CapabilityGate({
@@ -13,20 +12,20 @@ export function CapabilityGate({
   capability: DashboardCapabilityKey;
   children: React.ReactNode;
 }) {
-  const { capabilities, isLoading } = useDashboardCapabilitiesState();
-  const capabilityQuery = useDashboardCapabilities();
+  const { capabilities, error, hasRemoteCapabilities, isLoading } =
+    useDashboardCapabilitiesState();
   const isMissingCapabilityEndpoint =
-    capabilityQuery.error instanceof Error &&
-    capabilityQuery.error.message.includes("/v1/dashboard/capabilities") &&
-    capabilityQuery.error.message.endsWith(": 404");
+    error instanceof Error &&
+    error.message.includes("/v1/dashboard/capabilities") &&
+    error.message.endsWith(": 404");
 
-  if (isLoading || capabilityQuery.isLoading) {
+  if (isLoading) {
     return <PageSkeleton />;
   }
-  if (isMissingCapabilityEndpoint && !capabilityQuery.data) {
+  if (isMissingCapabilityEndpoint && !hasRemoteCapabilities) {
     return <FeatureUnavailable />;
   }
-  if (capabilityQuery.error && !capabilityQuery.data) {
+  if (error && !hasRemoteCapabilities) {
     return <>{children}</>;
   }
   if (!capabilities[capability]) {

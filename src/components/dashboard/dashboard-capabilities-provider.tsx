@@ -11,6 +11,8 @@ import {
 
 type DashboardCapabilitiesContextValue = {
   capabilities: DashboardCapabilities;
+  error: unknown;
+  hasRemoteCapabilities: boolean;
   isLoading: boolean;
 };
 
@@ -39,9 +41,11 @@ export function DashboardCapabilitiesProvider({
       capabilities: isDashboardRoute
         ? query.data ?? DEFAULT_DASHBOARD_CAPABILITIES
         : DEFAULT_DASHBOARD_CAPABILITIES,
+      error: isDashboardRoute ? query.error : null,
+      hasRemoteCapabilities: Boolean(isDashboardRoute && query.data),
       isLoading: isDashboardRoute && query.isLoading,
     }),
-    [isDashboardRoute, query.data, query.isLoading],
+    [isDashboardRoute, query.data, query.error, query.isLoading],
   );
 
   return (

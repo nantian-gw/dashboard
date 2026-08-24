@@ -214,9 +214,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 });
 
 export async function getServerAccessToken(request: Request): Promise<string | null> {
-  const session = await auth();
-  if (!session) return null;
-
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
