@@ -158,6 +158,25 @@ test("dashboard BFF keeps bearer token server-side", () => {
   }
 });
 
+test("login redirects only after explicit sign-in success", () => {
+  const source = readSource("src/app/[locale]/login/page.tsx");
+  assert.match(
+    source,
+    /const signedIn = result\?\.ok === true && !result\.error;/,
+    "login must require an explicit ok:true signIn result without an auth error"
+  );
+  assert.match(
+    source,
+    /if \(!signedIn\) \{/,
+    "login must treat missing, ambiguous, or ok:false signIn results as failures"
+  );
+  assert.match(
+    source,
+    /router\.push\(`\/\$\{locale\}\/overview`\)/,
+    "login should still navigate to overview after explicit success"
+  );
+});
+
 test("AGENTS documents the current auth and routing behavior", () => {
   const source = readSource("AGENTS.md");
   assert.match(
