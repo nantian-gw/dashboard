@@ -3,6 +3,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { controlplane } from "@/lib/api";
 import type { PrometheusResponse } from "./use-resources";
+import { useLiveRefetchInterval } from "./use-live-refetch-interval";
 
 export type BackendCluster = {
   name: string;
@@ -24,11 +25,6 @@ export type CircuitBreakerRow = {
   status: "ok" | "warning" | "critical";
 };
 
-const REFETCH_INTERVAL = (query: { state: { error: unknown } }) => {
-  if (typeof document !== "undefined" && document.hidden) return false;
-  if (query.state.error) return 60000;
-  return 15000 + Math.random() * 5000;
-};
 const STALE_TIME = 10000;
 
 function buildBackendRegex(backends: BackendCluster[]): string {
@@ -57,6 +53,7 @@ function parsePromMap(
 }
 
 export function useCircuitBreakerBackends(enabled = true) {
+  const refetchInterval = useLiveRefetchInterval({ baseMs: 15_000 });
   return useQuery({
     queryKey: ["circuit-breaker-backends"],
     queryFn: async (): Promise<CircuitBreakerRow[]> => {
@@ -117,7 +114,7 @@ export function useCircuitBreakerBackends(enabled = true) {
       });
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: STALE_TIME,
     enabled,
   }) as UseQueryResult<CircuitBreakerRow[]>;

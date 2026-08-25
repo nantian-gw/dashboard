@@ -3,12 +3,8 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { controlplane } from "@/lib/api";
 import { mapGatewayResource, mapRoutesPayload, mapBackendTlsPolicyResource, mapBackendLbPolicyResource, mapTokenPolicyResource, deriveRouteStatus, toYaml, asManagedResourceArray, type ManagedResource } from "@/lib/admin-models";
+import { useLiveRefetchInterval } from "./use-live-refetch-interval";
 
-const REFETCH_INTERVAL = (query: { state: { error: unknown } }) => {
-  if (typeof document !== "undefined" && document.hidden) return false;
-  if (query.state.error) return 60000;
-  return 30000 + Math.random() * 5000;
-};
 const STALE_TIME = 300000;
 const GC_TIME = 5 * 60 * 1000;
 
@@ -32,7 +28,6 @@ export function gatewaysQueryOptions() {
       };
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   };
@@ -49,7 +44,6 @@ export function gatewayQueryOptions(namespace: string, name: string) {
       return mapGatewayResource(resource, mapRoutesPayload(routesPayload));
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   };
@@ -111,7 +105,6 @@ export function routeQueryOptions(namespace: string, name: string, kind: string)
       };
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   };
@@ -125,7 +118,6 @@ export function routesQueryOptions() {
       return { routes: mapRoutesPayload(payload) };
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   };
@@ -164,8 +156,10 @@ export function backendTlsQueryOptions() {
 }
 
 export function useGateways(enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     ...gatewaysQueryOptions(),
+    refetchInterval,
     enabled,
   }) as UseQueryResult<{
     gateways: ReturnType<typeof mapGatewayResource>[];
@@ -175,22 +169,28 @@ export function useGateways(enabled = true) {
 }
 
 export function useGateway(namespace: string, name: string) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     ...gatewayQueryOptions(namespace, name),
+    refetchInterval,
     enabled: !!namespace && !!name,
   }) as UseQueryResult<ReturnType<typeof mapGatewayResource>>;
 }
 
 export function useRoute(namespace: string, name: string, kind: string) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     ...routeQueryOptions(namespace, name, kind),
+    refetchInterval,
     enabled: !!namespace && !!name && !!kind,
   }) as UseQueryResult<{ route: Record<string, unknown> }>;
 }
 
 export function useRoutes(enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     ...routesQueryOptions(),
+    refetchInterval,
     enabled,
   }) as UseQueryResult<{ routes: ReturnType<typeof mapRoutesPayload> }>;
 }

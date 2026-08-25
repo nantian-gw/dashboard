@@ -27,13 +27,17 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const headers = { Authorization: `Bearer ${token}` };
 
-    const [gatewaysRes, routesRes, referenceGrantsRes, backendTlsRes, nodesRes, diagnosticsRes] =
+    const [gatewaysRes, routesRes, backendsRes, referenceGrantsRes, backendTlsRes, nodesRes, diagnosticsRes] =
       await Promise.all([
         fetch(`${CONTROLPLANE_ADMIN_URL}/v1/resources?kind=Gateway`, {
           headers,
           signal: controller.signal,
         }).then((r) => (r.ok ? r.json() : null)),
         fetch(`${CONTROLPLANE_ADMIN_URL}/v1/routes`, {
+          headers,
+          signal: controller.signal,
+        }).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${CONTROLPLANE_ADMIN_URL}/v1/backends?all=true`, {
           headers,
           signal: controller.signal,
         }).then((r) => (r.ok ? r.json() : null)),
@@ -60,6 +64,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const items = buildGlobalSearchItems({
       gateways: gatewaysRes,
       routes: routesRes,
+      backends: backendsRes,
       referenceGrants: referenceGrantsRes,
       backendTlsPolicies: backendTlsRes,
       nodes: nodesRes,

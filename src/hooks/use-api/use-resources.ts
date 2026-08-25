@@ -3,16 +3,13 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { controlplane, dataplane } from "@/lib/api";
 import { mapDiagnostics, mapNodePayload, asManagedResourceArray, type ManagedResource } from "@/lib/admin-models";
+import { useLiveRefetchInterval } from "./use-live-refetch-interval";
 
-const REFETCH_INTERVAL = (query: { state: { error: unknown } }) => {
-  if (typeof document !== "undefined" && document.hidden) return false;
-  if (query.state.error) return 60000;
-  return 30000 + Math.random() * 5000;
-};
 const STALE_TIME = 300000;
 const GC_TIME = 5 * 60 * 1000;
 
 export function useNodes(enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     queryKey: ["nodes"],
     queryFn: async () => {
@@ -20,7 +17,7 @@ export function useNodes(enabled = true) {
       return { nodes: mapNodePayload(payload) };
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
     enabled,
@@ -68,6 +65,7 @@ export function useReferenceGrant(namespace: string, name: string) {
 }
 
 export function useDiagnostics(enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     queryKey: ["diagnostics"],
     queryFn: async () => {
@@ -82,7 +80,7 @@ export function useDiagnostics(enabled = true) {
       };
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
     enabled,
@@ -112,6 +110,7 @@ export type PrometheusRangeResponse = {
 };
 
 export function usePrometheusQuery(query: string, enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     queryKey: ["prometheus", query],
     queryFn: async () => {
@@ -119,7 +118,7 @@ export function usePrometheusQuery(query: string, enabled = true) {
       return res;
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: 10_000,
     retry: 1,
     retryDelay: 2000,
@@ -128,6 +127,7 @@ export function usePrometheusQuery(query: string, enabled = true) {
 }
 
 export function usePrometheusRangeQuery(query: string, hours = 1, enabled = true) {
+  const refetchInterval = useLiveRefetchInterval();
   const now = new Date();
   const end = now.toISOString();
   const start = new Date(now.getTime() - hours * 60 * 60 * 1000).toISOString();
@@ -145,7 +145,7 @@ export function usePrometheusRangeQuery(query: string, hours = 1, enabled = true
       return res;
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: 15_000,
     retry: 1,
     retryDelay: 2000,

@@ -26,6 +26,7 @@ import {
 const kindOrder: GlobalSearchKind[] = [
   "gateway",
   "route",
+  "backend",
   "referenceGrant",
   "backendTls",
   "node",
@@ -48,6 +49,7 @@ function groupResults(items: IndexedSearchItem[]): Record<GlobalSearchKind, Inde
     {
       gateway: [],
       route: [],
+      backend: [],
       referenceGrant: [],
       backendTls: [],
       node: [],

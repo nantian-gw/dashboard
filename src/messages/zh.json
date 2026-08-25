@@ -39,6 +39,7 @@
     "overview": "概览",
     "gateways": "网关",
     "routes": "路由",
+    "backends": "后端",
     "reference_grants": "跨命名空间授权",
     "backend_tls": "后端 TLS",
     "backend_lb": "后端负载均衡",
@@ -67,6 +68,7 @@
     "search_groups": {
       "gateway": "网关",
       "route": "路由",
+      "backend": "后端",
       "referenceGrant": "跨命名空间授权",
       "backendTls": "后端 TLS",
       "node": "节点",
@@ -75,6 +77,7 @@
     "search_badges": {
       "gateway": "GW",
       "route": "路由",
+      "backend": "后端",
       "referenceGrant": "授权",
       "backendTls": "TLS",
       "node": "节点",
@@ -116,6 +119,12 @@
     "overview": { "title": "概览", "subtitle": "Gateway API 资源和流量的实时摘要。" },
     "gateways": { "title": "网关", "subtitle": "管理和监控集群中的 Gateway 资源。" },
     "routes": { "title": "路由", "subtitle": "检查路由挂载、健康状况和后端解析。" },
+    "backends": {
+      "title": "后端",
+      "subtitle": "检查已解析的后端集群、端点、服务目录匹配和已应用策略。",
+      "table_title": "已解析后端集群",
+      "table_subtitle": "当前筛选下可见 {count} 个后端"
+    },
     "backendtls": { "title": "后端 TLS", "subtitle": "审查后端 TLS 策略状态和受影响的服务。" },
     "nodes": { "title": "节点", "subtitle": "追踪数据面就绪状态、ACK 状态和服务快照版本。" },
     "diagnostics": { "title": "诊断", "subtitle": "汇总管理源、快照、Gateway、Route、监听器和节点问题。" },
@@ -524,6 +533,7 @@
   },
   "labels": {
     "name": "名称",
+    "all": "全部",
     "namespace": "命名空间",
     "status": "状态",
     "address": "地址",
@@ -540,6 +550,12 @@
     "kind": "类型",
     "parent": "父级",
     "backend": "后端",
+    "endpoints": "端点",
+    "healthy": "健康",
+    "healthy_endpoints": "健康端点",
+    "unhealthy_endpoints": "异常端点",
+    "policies": "策略",
+    "configured_policies": "配置策略的后端",
     "hostnames": "主机名",
     "accepted": "已接受",
     "backends": "后端",
@@ -979,51 +995,5 @@
     "title": "出现错误",
     "fallback_message": "发生了意外错误。",
     "try_again": "重试"
-  },
-  "alerts": {
-    "title": "告警规则",
-    "subtitle": "配置监控指标的告警规则",
-    "create": "创建规则",
-    "create_first": "创建第一条规则",
-    "create_rule": "创建告警规则",
-    "create_rule_desc": "定义当指标超过阈值时触发告警的条件。",
-    "rule_name": "规则名称",
-    "rule_name_placeholder": "例如：高错误率",
-    "metric": "指标",
-    "condition": "条件",
-    "threshold": "阈值",
-    "duration": "持续时间",
-    "severity_label": "严重度",
-    "enable": "启用",
-    "disable": "禁用",
-    "deleted": "规则已删除",
-    "created": "规则已创建",
-    "empty": "暂无告警规则",
-    "metrics": {
-      "error_rate": "错误率",
-      "latency_p95": "延迟 P95",
-      "latency_p99": "延迟 P99",
-      "request_rate": "请求速率",
-      "success_rate": "成功率",
-      "cpu_usage": "CPU 使用率",
-      "memory_usage": "内存使用率"
-    },
-    "conditions": {
-      "gt": "大于",
-      "lt": "小于",
-      "eq": "等于"
-    },
-    "severity": {
-      "critical": "严重",
-      "warning": "警告",
-      "info": "信息"
-    },
-    "durations": {
-      "1m": "1 分钟",
-      "5m": "5 分钟",
-      "15m": "15 分钟",
-      "30m": "30 分钟",
-      "1h": "1 小时"
-    }
   }
 }

@@ -61,6 +61,20 @@ test("localized overview deep link is routable", () => {
   );
 });
 
+test("mock-only and duplicate dashboard entry points are removed", () => {
+  for (const removedPath of [
+    "src/app/[locale]/(dashboard)/settings/alerts/page.tsx",
+    "src/components/dashboard/create-gateway-dialog.tsx",
+    "src/components/dashboard/create-route-dialog.tsx",
+  ]) {
+    assert.equal(
+      existsSync(resolve(root, removedPath)),
+      false,
+      `${removedPath} should stay removed until backed by real API capability`
+    );
+  }
+});
+
 test("diagnostics page does not keep dead imports around the issue table", () => {
   const source = readSource("src/app/[locale]/(dashboard)/diagnostics/page.tsx");
   assert.doesNotMatch(
@@ -266,6 +280,28 @@ test("dashboard capability hook uses the published controlplane capability endpo
   );
 });
 
+test("auto refresh control is wired into live dashboard query polling", () => {
+  const helperSource = readSource("src/hooks/use-api/use-live-refetch-interval.ts");
+  const topBarSource = readSource("src/components/dashboard/top-bar-actions.tsx");
+
+  assert.match(helperSource, /refreshEnabledAtom/, "live query helper must read the shared refresh toggle");
+  assert.match(helperSource, /if \(!refreshEnabled\) return false/, "disabled refresh must stop polling intervals");
+  assert.match(helperSource, /document\.hidden/, "live query helper must still avoid hidden-tab polling");
+  assert.match(helperSource, /query\.state\.error/, "live query helper must preserve error backoff behavior");
+  assert.match(topBarSource, /refreshEnabledAtom/, "top bar refresh control must update the same atom");
+
+  for (const hookPath of [
+    "src/hooks/use-api/use-gateways.ts",
+    "src/hooks/use-api/use-resources.ts",
+    "src/hooks/use-api/use-summary.ts",
+    "src/hooks/use-api/use-circuit-breaker.ts",
+    "src/hooks/use-api/use-backends.ts",
+  ]) {
+    const source = readSource(hookPath);
+    assert.match(source, /useLiveRefetchInterval/, `${hookPath} must honor the refresh toggle`);
+  }
+});
+
 test("sidebar navigation is plugin-driven instead of hard-coded optional modules", () => {
   const source = readSource("src/components/dashboard/sidebar-nav.tsx");
   assert.doesNotMatch(
@@ -290,6 +326,7 @@ test("core dashboard pages use shared state surfaces instead of raw exception bl
   assert.match(stateSource, /EmptyTableRow/, "shared empty table row must exist");
 
   for (const page of [
+    "src/app/[locale]/(dashboard)/backends/page.tsx",
     "src/app/[locale]/(dashboard)/gateways/page.tsx",
     "src/app/[locale]/(dashboard)/routes/page.tsx",
     "src/app/[locale]/(dashboard)/nodes/page.tsx",
@@ -301,6 +338,7 @@ test("core dashboard pages use shared state surfaces instead of raw exception bl
   }
 
   for (const page of [
+    "src/app/[locale]/(dashboard)/backends/page.tsx",
     "src/app/[locale]/(dashboard)/gateways/page.tsx",
     "src/app/[locale]/(dashboard)/routes/page.tsx",
     "src/app/[locale]/(dashboard)/nodes/page.tsx",
@@ -308,6 +346,23 @@ test("core dashboard pages use shared state surfaces instead of raw exception bl
     const source = readSource(page);
     assert.match(source, /EmptyTableRow/, `${page} must use the shared empty table state`);
   }
+});
+
+test("backends page exposes published backend and service catalog admin APIs", () => {
+  const pageSource = readSource("src/app/[locale]/(dashboard)/backends/page.tsx");
+  const hookSource = readSource("src/hooks/use-api/use-backends.ts");
+  const barrelSource = readSource("src/hooks/use-api.ts");
+  const registrySource = readSource("src/plugins/registry.ts");
+  const searchRouteSource = readSource("src/app/api/search/route.ts");
+
+  assert.match(pageSource, /useBackends/, "backends page must use the shared backends hook");
+  assert.match(pageSource, /StatusBadge/, "backends page must render normalized health status");
+  assert.match(hookSource, /"\/v1\/backends"/, "backends hook must use the published backends endpoint");
+  assert.match(hookSource, /all:\s*"true"/, "backends hook must request all backends explicitly");
+  assert.match(hookSource, /"\/v1\/service-catalog"/, "backends hook must enrich rows from service catalog");
+  assert.match(barrelSource, /useBackends/, "backends hook must be exported from the hook barrel");
+  assert.match(registrySource, /href: "\/backends"/, "plugin registry must expose the backends nav item");
+  assert.match(searchRouteSource, /\/v1\/backends\?all=true/, "global search must include backend clusters");
 });
 
 test("dashboard route pages do not render raw load exception strings", () => {
@@ -359,8 +414,8 @@ test("dashboard locale layout installs the capability provider", () => {
   );
   assert.match(
     providerSource,
-    /isDashboardRoute\s*\?\s*query\.data\s*\?\?\s*DEFAULT_DASHBOARD_CAPABILITIES\s*:\s*DEFAULT_DASHBOARD_CAPABILITIES/,
-    "capability provider must fall back to default capabilities outside dashboard routes even if query cache is warm"
+    /mergeDashboardCapabilities\(query\.data\)/,
+    "capability provider must merge remote capabilities over defaults so older admin APIs do not hide new core routes"
   );
 });
 

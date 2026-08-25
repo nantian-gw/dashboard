@@ -5,6 +5,7 @@ export type DashboardQueryPrewarmTarget =
   | { kind: "gateway-detail"; namespace: string; name: string }
   | { kind: "routes-list" }
   | { kind: "route-detail"; routeKind: string; namespace: string; name: string }
+  | { kind: "backends-list" }
   | { kind: "backend-tls-list" }
   | { kind: "reference-grants-list" }
   | { kind: "reference-grant-detail"; namespace: string; name: string }
@@ -55,6 +56,11 @@ export function getDashboardQueryPrewarmTargets(href: string): DashboardQueryPre
         },
       ];
     }
+    return [];
+  }
+
+  if (segments[0] === "backends") {
+    if (segments.length === 1) return [{ kind: "backends-list" }];
     return [];
   }
 

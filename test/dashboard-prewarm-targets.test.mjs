@@ -69,6 +69,10 @@ test("approved gateway and route pages resolve to explicit prewarm targets", () 
       },
     ])
   );
+  assert.equal(
+    JSON.stringify(getDashboardQueryPrewarmTargets("/en/backends")),
+    JSON.stringify([{ kind: "backends-list" }])
+  );
 });
 
 test("approved backend TLS and reference grant pages resolve to explicit prewarm targets", () => {
@@ -139,6 +143,10 @@ test("unsupported and create routes do not trigger query prewarm", () => {
   );
   assert.equal(
     JSON.stringify(getDashboardQueryPrewarmTargets("/en/routes/HTTPRoute/ns/name/extra")),
+    JSON.stringify([])
+  );
+  assert.equal(
+    JSON.stringify(getDashboardQueryPrewarmTargets("/en/backends/default/api")),
     JSON.stringify([])
   );
   assert.equal(

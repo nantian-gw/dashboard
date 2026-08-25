@@ -50,6 +50,15 @@ test("global search builds clickable cross-resource results", () => {
         status: "Accepted",
       },
     ],
+    backends: [
+      {
+        name: "checkout-svc:80",
+        namespace: "shop",
+        protocol: "HTTP",
+        metadata: { service: "checkout-svc" },
+        endpoints: [{ address: "10.0.0.10", port: 8080, healthy: true }],
+      },
+    ],
     referenceGrants: [
       {
         name: "allow-shop",
@@ -93,6 +102,7 @@ test("global search builds clickable cross-resource results", () => {
     JSON.stringify([
       ["gateway", "edge-gateway", "/gateways/default/edge-gateway"],
       ["route", "checkout", "/routes/HTTPRoute/shop/checkout"],
+      ["backend", "checkout-svc:80", "/backends"],
       ["referenceGrant", "allow-shop", "/reference-grants/shared/allow-shop"],
       ["backendTls", "checkout-tls", "/backend-tls"],
       ["node", "dp-1", "/nodes"],
@@ -104,7 +114,7 @@ test("global search builds clickable cross-resource results", () => {
 
   assert.equal(
     JSON.stringify(results.map((item) => item.kind)),
-    JSON.stringify(["route", "backendTls", "referenceGrant", "diagnostic"])
+    JSON.stringify(["route", "backend", "backendTls", "referenceGrant", "diagnostic"])
   );
 });
 

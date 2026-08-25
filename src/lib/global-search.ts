@@ -3,6 +3,7 @@ type JsonObject = Record<string, unknown>;
 export type GlobalSearchKind =
   | "gateway"
   | "route"
+  | "backend"
   | "referenceGrant"
   | "backendTls"
   | "node"
@@ -19,6 +20,7 @@ export type GlobalSearchItem = {
 export type GlobalSearchSources = {
   gateways?: unknown;
   routes?: unknown;
+  backends?: unknown;
   referenceGrants?: unknown;
   backendTlsPolicies?: unknown;
   nodes?: unknown;
@@ -74,6 +76,11 @@ function grantSpecSummary(grant: JsonObject): string {
   return compact([from, to]).join(" ");
 }
 
+function backendServiceName(backend: JsonObject): string {
+  const metadata = asObject(backend.metadata);
+  return asString(metadata.service) || asString(backend.name).split(":")[0];
+}
+
 function addItem(items: GlobalSearchItem[], item: GlobalSearchItem) {
   if (!item.title) return;
   items.push({ ...item, keywords: compact(item.keywords) });
@@ -107,6 +114,26 @@ export function buildGlobalSearchItems(sources: GlobalSearchSources): GlobalSear
       subtitle: compact([kind, namespace, asString(route.status), asString(route.backend)]).join(" · "),
       href: `/routes/${kind}/${namespace}/${name}`,
       keywords: [name, namespace, kind, asString(route.parent), asString(route.backend), asString(route.status), hostnames],
+    });
+  }
+
+  for (const value of arrayFromPayload(sources.backends, "backends")) {
+    const backend = asObject(value);
+    const name = asString(backend.name);
+    const namespace = asString(backend.namespace);
+    const serviceName = backendServiceName(backend);
+    const endpoints = asArray(backend.endpoints)
+      .map((endpoint) => {
+        const data = asObject(endpoint);
+        return compact([asString(data.address), asString(data.port)]).join(":");
+      })
+      .join(" ");
+    addItem(items, {
+      kind: "backend",
+      title: name,
+      subtitle: compact([namespace, asString(backend.protocol), serviceName]).join(" · "),
+      href: "/backends",
+      keywords: [name, namespace, asString(backend.protocol), serviceName, endpoints],
     });
   }
 

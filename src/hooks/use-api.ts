@@ -18,7 +18,9 @@ export {
 export { useAIOverview, useAIServices, useAITokenUsage, useAITraces, useAICost, useAITokenTrend, useAILatencyTrend } from "./use-api/use-ai";
 export { useWasmPlugins } from "./use-api/use-wasm";
 export { useCircuitBreakerBackends } from "./use-api/use-circuit-breaker";
+export { useBackends } from "./use-api/use-backends";
 export type { CircuitBreakerRow } from "./use-api/use-circuit-breaker";
+export type { BackendRow, BackendsPayload } from "./use-api/use-backends";
 export type {
   AIServiceSummary,
   AITokenUsage,

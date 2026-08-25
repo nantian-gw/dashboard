@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { aiServicesQueryOptions } from "@/hooks/use-api/use-ai";
+import { backendsQueryOptions } from "@/hooks/use-api/use-backends";
 import {
   backendTlsQueryOptions,
   gatewayQueryOptions,
@@ -29,6 +30,8 @@ function prefetchTarget(queryClient: QueryClient, target: DashboardQueryPrewarmT
       return queryClient.prefetchQuery(
         routeQueryOptions(target.namespace, target.name, target.routeKind)
       );
+    case "backends-list":
+      return queryClient.prefetchQuery(backendsQueryOptions());
     case "backend-tls-list":
       return queryClient.prefetchQuery(backendTlsQueryOptions());
     case "reference-grants-list":

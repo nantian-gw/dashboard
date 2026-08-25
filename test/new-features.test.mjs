@@ -24,6 +24,19 @@ test("circuit breaker page exists and renders", () => {
   assertExists("src/app/[locale]/(dashboard)/circuit-breaker/page.tsx", "circuit breaker page");
 });
 
+// ── Backends page ────────────────────────────────────────────
+
+test("Backends page exists and uses the published admin APIs", () => {
+  assertExists("src/app/[locale]/(dashboard)/backends/page.tsx", "Backends page");
+  assertExists("src/hooks/use-api/use-backends.ts", "Backends hook");
+
+  const hookSource = readSource("src/hooks/use-api/use-backends.ts");
+  const registrySource = readSource("src/plugins/registry.ts");
+  assert.match(hookSource, /\/v1\/backends/, "Backends hook should call /v1/backends");
+  assert.match(hookSource, /\/v1\/service-catalog/, "Backends hook should call /v1/service-catalog");
+  assert.match(registrySource, /href: "\/backends"/, "plugin registry should include Backends route");
+});
+
 // ── BackendLBPolicy pages ────────────────────────────────────
 
 test("BackendLBPolicy list page exists", () => {

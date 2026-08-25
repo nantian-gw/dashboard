@@ -4,16 +4,13 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { controlplane, dataplane } from "@/lib/api";
 import { hasCompleteListenerHealthCounts, mapControlplaneSummary } from "@/lib/admin-models";
 import type { DashboardCapabilities } from "@/lib/dashboard-capabilities";
+import { useLiveRefetchInterval } from "./use-live-refetch-interval";
 
-const REFETCH_INTERVAL = (query: { state: { error: unknown } }) => {
-  if (typeof document !== "undefined" && document.hidden) return false;
-  if (query.state.error) return 60000;
-  return 30000 + Math.random() * 5000;
-};
 const STALE_TIME = 300000;
 const GC_TIME = 5 * 60 * 1000;
 
 export function useControlplaneSummary() {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     queryKey: ["controlplane", "summary"],
     queryFn: async () => {
@@ -28,7 +25,7 @@ export function useControlplaneSummary() {
       }
     },
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   }) as UseQueryResult<ReturnType<typeof mapControlplaneSummary>>;
@@ -44,11 +41,12 @@ export function useNamespaces() {
 }
 
 export function useDataplaneSummary() {
+  const refetchInterval = useLiveRefetchInterval();
   return useQuery({
     queryKey: ["dataplane", "summary"],
     queryFn: () => dataplane.get("/v1/summary"),
     refetchOnWindowFocus: true,
-    refetchInterval: REFETCH_INTERVAL,
+    refetchInterval,
     staleTime: STALE_TIME,
     gcTime: GC_TIME,
   }) as UseQueryResult<Record<string, unknown>>;

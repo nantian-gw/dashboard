@@ -32,10 +32,10 @@ function loadModule(relativePath, mockGlobals = {}) {
 }
 
 describe("dashboard capabilities", () => {
-  test("all 19 capability keys are listed", () => {
+  test("all 20 capability keys are listed", () => {
     const mod = loadModule("src/lib/dashboard-capabilities.ts");
     const keys = Object.keys(mod.DEFAULT_DASHBOARD_CAPABILITIES);
-    assert.equal(keys.length, 19, "must have exactly 19 capability keys");
+    assert.equal(keys.length, 20, "must have exactly 20 capability keys");
   });
 
   test("core capabilities enabled by default", () => {
@@ -44,6 +44,7 @@ describe("dashboard capabilities", () => {
     assert.ok(caps.overview);
     assert.ok(caps.gateways);
     assert.ok(caps.routes);
+    assert.ok(caps.backends);
     assert.ok(caps.diagnostics);
     assert.ok(caps.observability);
   });

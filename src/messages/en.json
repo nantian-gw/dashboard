@@ -39,6 +39,7 @@
     "overview": "Overview",
     "gateways": "Gateways",
     "routes": "Routes",
+    "backends": "Backends",
     "reference_grants": "Reference Grants",
     "backend_tls": "Backend TLS",
     "backend_lb": "Backend LB",
@@ -67,6 +68,7 @@
     "search_groups": {
       "gateway": "Gateways",
       "route": "Routes",
+      "backend": "Backends",
       "referenceGrant": "Reference Grants",
       "backendTls": "Backend TLS",
       "node": "Nodes",
@@ -75,6 +77,7 @@
     "search_badges": {
       "gateway": "GW",
       "route": "Route",
+      "backend": "Backend",
       "referenceGrant": "Grant",
       "backendTls": "TLS",
       "node": "Node",
@@ -116,6 +119,12 @@
     "overview": { "title": "Overview", "subtitle": "Real-time summary of your Gateway API resources and traffic." },
     "gateways": { "title": "Gateways", "subtitle": "Manage and monitor Gateway resources in your cluster." },
     "routes": { "title": "Routes", "subtitle": "Inspect route attachment, health, traffic, and backend resolution." },
+    "backends": {
+      "title": "Backends",
+      "subtitle": "Inspect resolved backend clusters, endpoints, service catalog matches, and applied policies.",
+      "table_title": "Resolved Backend Clusters",
+      "table_subtitle": "{count} backend(s) visible with current filters"
+    },
     "backendtls": { "title": "Backend TLS", "subtitle": "Review backend TLS policy status and affected services." },
     "backendlb": { "title": "Backend LB", "subtitle": "Manage backend load balancing, session persistence, and circuit breaker policies." },
     "nodes": { "title": "Nodes", "subtitle": "Track data plane readiness, ACK state, and serving snapshot versions." },
@@ -567,6 +576,7 @@
   },
   "labels": {
     "name": "Name",
+    "all": "All",
     "namespace": "Namespace",
     "status": "Status",
     "address": "Address",
@@ -583,6 +593,12 @@
     "kind": "Kind",
     "parent": "Parent",
     "backend": "Backend",
+    "endpoints": "Endpoints",
+    "healthy": "healthy",
+    "healthy_endpoints": "Healthy Endpoints",
+    "unhealthy_endpoints": "Unhealthy Endpoints",
+    "policies": "Policies",
+    "configured_policies": "Backends with Policies",
     "hostnames": "Hostnames",
     "accepted": "Accepted",
     "backends": "Backends",
@@ -1026,51 +1042,5 @@
     "title": "Something went wrong",
     "fallback_message": "An unexpected error occurred.",
     "try_again": "Try again"
-  },
-  "alerts": {
-    "title": "Alert Rules",
-    "subtitle": "Configure alert rules for monitoring metrics",
-    "create": "Create Rule",
-    "create_first": "Create your first rule",
-    "create_rule": "Create Alert Rule",
-    "create_rule_desc": "Define conditions that trigger alerts when metrics exceed thresholds.",
-    "rule_name": "Rule Name",
-    "rule_name_placeholder": "e.g. High Error Rate",
-    "metric": "Metric",
-    "condition": "Condition",
-    "threshold": "Threshold",
-    "duration": "Duration",
-    "severity_label": "Severity",
-    "enable": "Enable",
-    "disable": "Disable",
-    "deleted": "Rule deleted",
-    "created": "Rule created",
-    "empty": "No alert rules configured",
-    "metrics": {
-      "error_rate": "Error Rate",
-      "latency_p95": "Latency P95",
-      "latency_p99": "Latency P99",
-      "request_rate": "Request Rate",
-      "success_rate": "Success Rate",
-      "cpu_usage": "CPU Usage",
-      "memory_usage": "Memory Usage"
-    },
-    "conditions": {
-      "gt": "Greater than",
-      "lt": "Less than",
-      "eq": "Equals"
-    },
-    "severity": {
-      "critical": "Critical",
-      "warning": "Warning",
-      "info": "Info"
-    },
-    "durations": {
-      "1m": "1 min",
-      "5m": "5 min",
-      "15m": "15 min",
-      "30m": "30 min",
-      "1h": "1 hour"
-    }
   }
 }

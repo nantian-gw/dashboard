@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bot,
   Cpu,
+  Database,
   DollarSign,
   Globe,
   LayoutDashboard,
@@ -25,6 +26,7 @@ export const dashboardPlugins: DashboardPlugin[] = [
       { href: "/overview", labelKey: "nav.overview", icon: LayoutDashboard, capability: "overview" },
       { href: "/gateways", labelKey: "nav.gateways", icon: Globe, capability: "gateways" },
       { href: "/routes", labelKey: "nav.routes", icon: Route, capability: "routes" },
+      { href: "/backends", labelKey: "nav.backends", icon: Database, capability: "backends" },
       {
         href: "/reference-grants",
         labelKey: "nav.reference_grants",

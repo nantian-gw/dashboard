@@ -28,6 +28,15 @@ function isDashboardPathname(pathname: string) {
   return DASHBOARD_ROUTE_SEGMENTS.includes(segments[1] ?? "");
 }
 
+function mergeDashboardCapabilities(
+  remote: Partial<DashboardCapabilities> | undefined,
+): DashboardCapabilities {
+  return {
+    ...DEFAULT_DASHBOARD_CAPABILITIES,
+    ...(remote ?? {}),
+  };
+}
+
 export function DashboardCapabilitiesProvider({
   children,
 }: {
@@ -39,7 +48,7 @@ export function DashboardCapabilitiesProvider({
   const value = useMemo(
     () => ({
       capabilities: isDashboardRoute
-        ? query.data ?? DEFAULT_DASHBOARD_CAPABILITIES
+        ? mergeDashboardCapabilities(query.data)
         : DEFAULT_DASHBOARD_CAPABILITIES,
       error: isDashboardRoute ? query.error : null,
       hasRemoteCapabilities: Boolean(isDashboardRoute && query.data),

@@ -2,6 +2,7 @@ export type DashboardCapabilityKey =
   | "overview"
   | "gateways"
   | "routes"
+  | "backends"
   | "referenceGrants"
   | "backendTls"
   | "backendLb"
@@ -25,6 +26,7 @@ export const DEFAULT_DASHBOARD_CAPABILITIES: DashboardCapabilities = {
   overview: true,
   gateways: true,
   routes: true,
+  backends: true,
   referenceGrants: true,
   backendTls: true,
   backendLb: true,
@@ -50,6 +52,7 @@ export const DASHBOARD_ROUTE_SEGMENTS: readonly string[] = [
   "overview",
   "gateways",
   "routes",
+  "backends",
   "reference-grants",
   "backend-tls",
   "backend-lb-policy",
