@@ -52,10 +52,11 @@ export default function LoginPage() {
         redirect: false,
       });
 
-      if (result?.error) {
-        if (result.code === "rate_limited") {
+      const signedIn = result?.ok === true && !result.error;
+      if (!signedIn) {
+        if (result?.code === "rate_limited") {
           setError(t("error_rate_limited"));
-        } else if (result.code === "network") {
+        } else if (result?.code === "network") {
           setError(t("error_network"));
         } else {
           setError(t("error_invalid"));
@@ -240,4 +241,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

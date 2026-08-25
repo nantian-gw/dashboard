@@ -165,6 +165,25 @@ test("200 allows authentication", async () => {
   assert.equal(user.token, "secret-token");
 });
 
+test("200 with authenticated false denies authentication", async () => {
+  const { verifyTokenAgainstControlplane, credentialsConfig } = loadAuth({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: false }),
+    }),
+  });
+
+  assert.equal(
+    await verifyTokenAgainstControlplane("bad-token"),
+    "invalid"
+  );
+  await assert.rejects(
+    credentialsConfig.authorize({ token: "bad-token" }),
+    (error) => error.code === "invalid"
+  );
+});
+
 test("204 allows authentication", async () => {
   const { verifyTokenAgainstControlplane } = loadAuthWithStatus(204);
 
