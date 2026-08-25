@@ -9,7 +9,7 @@ import {
   usePrometheusRangeQuery,
   type PrometheusResponse,
   type PrometheusRangeResponse,
-} from "@/hooks/use-api";
+} from "@/hooks/use-api/use-resources";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

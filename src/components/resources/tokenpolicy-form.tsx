@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createResource, updateResource } from "@/lib/api";
-import { useNamespaces } from "@/hooks/use-api";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 

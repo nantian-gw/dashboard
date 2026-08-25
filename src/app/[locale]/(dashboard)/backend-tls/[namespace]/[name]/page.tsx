@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
-import { useBackendTls } from "@/hooks/use-api";
+import { useBackendTls } from "@/hooks/use-api/use-gateways";
 import { type BackendTlsPolicyRow } from "@/lib/admin-models";
 import { deleteResource } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";

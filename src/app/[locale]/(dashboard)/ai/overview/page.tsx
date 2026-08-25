@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useAIOverview, useAITokenTrend, useAILatencyTrend } from "@/hooks/use-api";
+import { useAIOverview, useAITokenTrend, useAILatencyTrend } from "@/hooks/use-api/use-ai";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

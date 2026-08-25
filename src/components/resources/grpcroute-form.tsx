@@ -11,7 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useGateways, useNamespaces } from "@/hooks/use-api";
+import { useGateways } from "@/hooks/use-api/use-gateways";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import {
   createEmptyGRPCRouteFormData,
   grpcRouteEditorCodec,

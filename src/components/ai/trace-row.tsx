@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { AITraceSummary } from "@/hooks/use-api";
+import type { AITraceSummary } from "@/hooks/use-api/use-ai";
 
 interface TraceRowProps {
   trace: AITraceSummary;

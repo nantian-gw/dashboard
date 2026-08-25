@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createResource, updateResource } from "@/lib/api";
-import { useNamespaces } from "@/hooks/use-api";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { Loader2 } from "lucide-react";
 import { WasmPluginBasicInfo } from "./wasmplugin-form/basic-info-section";

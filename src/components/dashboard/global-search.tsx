@@ -3,7 +3,7 @@
 import {
   startTransition,
   useCallback,
-  useDeferredValue,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -60,11 +60,13 @@ function groupResults(items: IndexedSearchItem[]): Record<GlobalSearchKind, Inde
 
 export function GlobalSearch() {
   const t = useTranslations();
-  const { push, prefetch } = useLocalizedDashboardRouter();
+  const { push } = useLocalizedDashboardRouter();
   const listboxId = useId();
   const [localSearch, setLocalSearch] = useState("");
+  const [backendSearch, setBackendSearch] = useState("");
   const [, setGlobalSearch] = useAtom(searchAtom);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backendDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleSearchChange = useCallback(
     (value: string) => {
@@ -77,13 +79,33 @@ export function GlobalSearch() {
     [setGlobalSearch]
   );
 
-  const deferredLocal = useDeferredValue(localSearch);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const query = deferredLocal.trim();
   const typedQuery = localSearch.trim();
+  const query = backendSearch.trim();
   const querySettled = query === typedQuery;
-  const shouldFetch = open && typedQuery.length > 0;
+  const shouldFetch = open && typedQuery.length > 0 && query.length > 0;
+
+  useEffect(() => {
+    if (backendDebounceRef.current) clearTimeout(backendDebounceRef.current);
+
+    if (!open || typedQuery.length === 0) return;
+
+    backendDebounceRef.current = setTimeout(() => {
+      setBackendSearch(typedQuery);
+    }, 300);
+
+    return () => {
+      if (backendDebounceRef.current) clearTimeout(backendDebounceRef.current);
+    };
+  }, [open, typedQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (backendDebounceRef.current) clearTimeout(backendDebounceRef.current);
+    };
+  }, []);
 
   const { data: results = [], isLoading } = useGlobalSearch(query, shouldFetch);
   const interactiveResults = querySettled ? results : emptySearchResults;
@@ -102,7 +124,6 @@ export function GlobalSearch() {
   function openResult(href: string) {
     setOpen(false);
     handleSearchChange("");
-    void prefetch(href);
     startTransition(() => {
       push(href);
     });
@@ -110,10 +131,6 @@ export function GlobalSearch() {
 
   function setActiveResult(nextIndex: number) {
     setActiveIndex(nextIndex);
-    const nextResult = interactiveResults[nextIndex];
-    if (nextResult) {
-      void prefetch(nextResult.href);
-    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -213,11 +230,9 @@ export function GlobalSearch() {
                         onMouseDown={(event) => event.preventDefault()}
                         onMouseEnter={() => {
                           setActiveIndex(index);
-                          void prefetch(item.href);
                         }}
                         onFocus={() => {
                           setActiveIndex(index);
-                          void prefetch(item.href);
                         }}
                       >
                         <Badge variant="outline" className="mt-0.5 shrink-0">

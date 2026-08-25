@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { searchAtom } from "@/lib/store";
-import { useBackends, type BackendRow } from "@/hooks/use-api";
+import { useBackends, type BackendRow } from "@/hooks/use-api/use-backends";
 
 const protocolOrder = ["HTTP", "GRPC", "TCP", "UDP", "TLS"];
 

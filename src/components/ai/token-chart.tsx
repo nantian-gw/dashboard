@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import type { AITokenUsage } from "@/hooks/use-api";
+import type { AITokenUsage } from "@/hooks/use-api/use-ai";
 
 interface TokenChartProps {
   data: AITokenUsage[];

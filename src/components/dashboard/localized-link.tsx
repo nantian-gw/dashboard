@@ -3,19 +3,57 @@
 import type { ComponentProps } from "react";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import Link, { type LinkProps } from "next/link";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { localizeDashboardPath } from "@/lib/dashboard-navigation";
-import { prewarmDashboardQueries } from "@/lib/dashboard-query-prewarm";
 
 const HOVER_PREWARM_DELAY_MS = 150;
+const QUERY_PREWARM_IDLE_TIMEOUT_MS = 1000;
+
+type IdleDeadlineLike = {
+  didTimeout: boolean;
+  timeRemaining: () => number;
+};
+
+type WindowWithIdleCallback = Window & {
+  requestIdleCallback?: (
+    callback: (deadline: IdleDeadlineLike) => void,
+    options?: { timeout?: number }
+  ) => number;
+  cancelIdleCallback?: (handle: number) => void;
+};
 
 type LocalizedLinkProps = Omit<ComponentProps<typeof Link>, "href"> &
   Pick<LinkProps, "replace" | "scroll" | "prefetch"> & {
     href: string;
     queryPrewarm?: boolean;
   };
+
+function scheduleQueryPrewarm(queryClient: QueryClient, localizedHref: string) {
+  const run = () => {
+    void import("@/lib/dashboard-query-prewarm")
+      .then(({ prewarmDashboardQueries }) => {
+        prewarmDashboardQueries(queryClient, localizedHref);
+      })
+      .catch(() => {
+        // Best-effort optimization only.
+      });
+  };
+
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const idleWindow = window as WindowWithIdleCallback;
+  if (typeof idleWindow.requestIdleCallback === "function") {
+    idleWindow.requestIdleCallback(run, { timeout: QUERY_PREWARM_IDLE_TIMEOUT_MS });
+    return;
+  }
+
+  setTimeout(run, 0);
+}
 
 export function LocalizedLink({
   href,
@@ -58,7 +96,7 @@ export function LocalizedLink({
 
     if (queryPrewarm !== false) {
       try {
-        prewarmDashboardQueries(queryClient, localizedHref);
+        scheduleQueryPrewarm(queryClient, localizedHref);
       } catch {
         // Best-effort optimization only.
       }

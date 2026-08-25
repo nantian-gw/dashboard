@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useReferenceGrants } from "@/hooks/use-api";
+import { useReferenceGrants } from "@/hooks/use-api/use-resources";
 import { type ManagedResource } from "@/lib/admin-models";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";

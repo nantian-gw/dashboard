@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
 import { referenceGrantResourceToFormData } from "@/components/resources/referencegrant-form-codec";
-import { useReferenceGrant } from "@/hooks/use-api";
+import { useReferenceGrant } from "@/hooks/use-api/use-resources";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalizedDashboardRouter } from "@/lib/use-localized-dashboard-router";

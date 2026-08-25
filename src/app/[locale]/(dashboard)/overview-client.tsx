@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useControlplaneSummary, useDataplaneSummary } from "@/hooks/use-api";
+import { useControlplaneSummary, useDataplaneSummary } from "@/hooks/use-api/use-summary";
 import type { OverviewSnapshot, DataplaneSummary } from "@/lib/admin-models";
 
 const DonutChart = dynamic(() => import("@/components/charts/donut-chart").then((m) => m.DonutChart), {

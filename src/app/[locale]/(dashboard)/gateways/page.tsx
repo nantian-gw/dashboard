@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useGateways } from "@/hooks/use-api";
+import { useGateways } from "@/hooks/use-api/use-gateways";
 import type { GatewayRow } from "@/lib/admin-models";
 import { useAtomValue } from "jotai";
 import { LocalizedLink } from "@/components/dashboard/localized-link";

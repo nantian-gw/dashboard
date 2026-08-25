@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useGateway } from "@/hooks/use-api";
+import { useGateway } from "@/hooks/use-api/use-gateways";
 import type { ListenerRow, RouteRow } from "@/lib/admin-models";
 import { useParams } from "next/navigation";
 import { LocalizedLink } from "@/components/dashboard/localized-link";

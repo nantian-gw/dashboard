@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { useDashboardCapabilities } from "@/hooks/use-api";
+import { useDashboardCapabilities } from "@/hooks/use-api/use-summary";
 import {
   DEFAULT_DASHBOARD_CAPABILITIES,
   DASHBOARD_ROUTE_SEGMENTS,

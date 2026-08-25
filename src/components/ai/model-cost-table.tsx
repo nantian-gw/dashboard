@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { AICostByModel } from "@/hooks/use-api";
+import type { AICostByModel } from "@/hooks/use-api/use-ai";
 
 interface ModelCostTableProps {
   data: AICostByModel[];

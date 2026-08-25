@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
 import { backendLbPolicyResourceToFormData } from "@/components/resources/backendlbpolicy-form-codec";
-import { useBackendLb } from "@/hooks/use-api";
+import { useBackendLb } from "@/hooks/use-api/use-gateways";
 import { type BackendLbPolicyRow } from "@/lib/admin-models";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Skeleton } from "@/components/ui/skeleton";

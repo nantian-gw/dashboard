@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { aiserviceResourceToFormData } from "@/components/resources/aiservice-form";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
-import { useAIServices } from "@/hooks/use-api";
+import { useAIServices } from "@/hooks/use-api/use-ai";
 import { PageStateCard } from "@/components/dashboard/page-state";
 
 const AIServiceForm = dynamic(() => import("@/components/resources/aiservice-form").then((mod) => mod.AIServiceForm), {

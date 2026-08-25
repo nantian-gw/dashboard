@@ -104,8 +104,18 @@ test("LocalizedLink separates query prewarm from route prefetch", () => {
   );
   assert.match(
     source,
-    /if\s*\(\s*queryPrewarm\s*!==\s*false\s*\)[\s\S]*prewarmDashboardQueries\(queryClient,\s*localizedHref\)/,
-    "LocalizedLink must gate query prewarm independently"
+    /if\s*\(\s*queryPrewarm\s*!==\s*false\s*\)[\s\S]*scheduleQueryPrewarm\(queryClient,\s*localizedHref\)/,
+    "LocalizedLink must gate lazy query prewarm independently"
+  );
+  assert.match(
+    source,
+    /import\("@\/lib\/dashboard-query-prewarm"\)/,
+    "LocalizedLink must lazy-load dashboard query prewarm logic"
+  );
+  assert.doesNotMatch(
+    source,
+    /import\s+\{\s*prewarmDashboardQueries\s*\}\s+from\s+"@\/lib\/dashboard-query-prewarm"/,
+    "LocalizedLink must not statically import dashboard query prewarm logic"
   );
 });
 
@@ -130,6 +140,11 @@ test("LocalizedLink turns hover prewarm into delayed intent work", () => {
     /onFocus=\{\(event\)\s*=>\s*\{\s*handlePrewarm\(\);\s*onFocus\?\.\(event\);\s*\}\}/,
     "LocalizedLink must keep focus-triggered prewarm immediate instead of delaying it behind hover intent"
   );
+  assert.match(
+    source,
+    /requestIdleCallback/,
+    "LocalizedLink must defer query prewarm until idle time where supported"
+  );
 });
 
 test("useLocalizedDashboardRouter reuses the computed localized href", () => {
@@ -149,5 +164,10 @@ test("useLocalizedDashboardRouter reuses the computed localized href", () => {
     source,
     /router\.(push|replace)\(localizeDashboardPath\(locale, href\), options\)/,
     "router push/replace must not localize the same href twice"
+  );
+  assert.doesNotMatch(
+    source,
+    /useQueryClient|prewarmDashboardQueries/,
+    "imperative localized navigation must not synchronously start data prewarm"
   );
 });

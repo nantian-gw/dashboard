@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useAICost } from "@/hooks/use-api";
+import { useAICost } from "@/hooks/use-api/use-ai";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { PageStateCard } from "@/components/dashboard/page-state";

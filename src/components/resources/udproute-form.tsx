@@ -14,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createResource, updateResource } from "@/lib/api";
-import { useGateways, useNamespaces } from "@/hooks/use-api";
+import { useGateways } from "@/hooks/use-api/use-gateways";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import { Plus, Trash2 } from "lucide-react";
 import {
   createEmptyUDPRouteFormData,

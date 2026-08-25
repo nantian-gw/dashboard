@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useAICost } from "@/hooks/use-api";
+import { useAICost } from "@/hooks/use-api/use-ai";
 import { CostSummaryCards } from "@/components/ai/cost-summary-cards";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

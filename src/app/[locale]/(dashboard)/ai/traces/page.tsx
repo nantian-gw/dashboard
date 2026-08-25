@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useAITraces } from "@/hooks/use-api";
+import { useAITraces } from "@/hooks/use-api/use-ai";
 import { TraceRow } from "@/components/ai/trace-row";
 import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

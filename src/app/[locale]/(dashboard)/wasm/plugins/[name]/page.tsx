@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useWasmPlugins } from "@/hooks/use-api";
+import { useWasmPlugins } from "@/hooks/use-api/use-wasm";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FormatBadge } from "./format-badge";
-import type { AIServiceSummary } from "@/hooks/use-api";
+import type { AIServiceSummary } from "@/hooks/use-api/use-ai";
 
 interface ModelCardProps {
   service: AIServiceSummary;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNodes } from "@/hooks/use-api";
+import { useNodes } from "@/hooks/use-api/use-resources";
 import type { NodeRow } from "@/lib/admin-models";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";

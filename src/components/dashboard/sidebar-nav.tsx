@@ -59,7 +59,12 @@ const NavContent = memo(function NavContent() {
             const Icon = item.icon;
             const isActive = isActivePath(pathname, item.href);
             return (
-              <LocalizedLink key={item.href} href={item.href}>
+              <LocalizedLink
+                key={item.href}
+                href={item.href}
+                prefetch={false}
+                queryPrewarm={false}
+              >
                 <Button
                   variant={isActive ? "secondary" : "ghost"}
                   className={cn(

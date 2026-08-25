@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import type { AICostTrend } from "@/hooks/use-api";
+import type { AICostTrend } from "@/hooks/use-api/use-ai";
 
 const MODEL_COLORS = [
   "#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#ef4444",

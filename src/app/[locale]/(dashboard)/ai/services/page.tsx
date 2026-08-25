@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useAIServices } from "@/hooks/use-api";
+import { useAIServices } from "@/hooks/use-api/use-ai";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { ModelCard } from "@/components/ai/model-card";

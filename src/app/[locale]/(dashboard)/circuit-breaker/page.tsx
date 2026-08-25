@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCircuitBreakerBackends } from "@/hooks/use-api";
-import type { CircuitBreakerRow } from "@/hooks/use-api";
+import { useCircuitBreakerBackends } from "@/hooks/use-api/use-circuit-breaker";
+import type { CircuitBreakerRow } from "@/hooks/use-api/use-circuit-breaker";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,

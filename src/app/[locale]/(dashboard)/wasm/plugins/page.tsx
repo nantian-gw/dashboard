@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ManagedResource } from "@/lib/admin-models";
-import { useWasmPlugins } from "@/hooks/use-api";
+import { useWasmPlugins } from "@/hooks/use-api/use-wasm";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { EmptyTableRow, PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

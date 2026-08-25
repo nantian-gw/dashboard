@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useRoute } from "@/hooks/use-api";
+import { useRoute } from "@/hooks/use-api/use-gateways";
 import { useParams } from "next/navigation";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";

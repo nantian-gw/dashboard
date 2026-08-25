@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { tokenPolicyResourceToFormData } from "@/components/resources/tokenpolicy-form";
 import PageSkeleton from "@/components/dashboard/page-skeleton";
-import { useTokenPolicies } from "@/hooks/use-api";
+import { useTokenPolicies } from "@/hooks/use-api/use-gateways";
 import { PageStateCard } from "@/components/dashboard/page-state";
 
 const TokenPolicyForm = dynamic(() => import("@/components/resources/tokenpolicy-form").then((mod) => mod.TokenPolicyForm), {

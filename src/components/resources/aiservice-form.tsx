@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { createResource, updateResource } from "@/lib/api";
-import { useNamespaces } from "@/hooks/use-api";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import { ManagedResource, KubernetesResource, unwrapResource } from "@/lib/admin-models";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { buildAIServiceYaml } from "./aiservice-form/build-yaml";

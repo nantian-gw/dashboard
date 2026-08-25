@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import type { AICostByModel } from "@/hooks/use-api";
+import type { AICostByModel } from "@/hooks/use-api/use-ai";
 
 const MODEL_COLORS = [
   "#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#ef4444",

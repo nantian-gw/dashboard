@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useNamespaces } from "@/hooks/use-api";
+import { useNamespaces } from "@/hooks/use-api/use-summary";
 import { createResource, updateResource } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";

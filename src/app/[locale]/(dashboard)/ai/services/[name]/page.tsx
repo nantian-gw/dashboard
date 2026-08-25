@@ -3,12 +3,12 @@
 import dynamic from "next/dynamic";
 import { use } from "react";
 import { useTranslations } from "next-intl";
-import { useAIServices } from "@/hooks/use-api";
+import { useAIServices } from "@/hooks/use-api/use-ai";
 import { FormatBadge } from "@/components/ai/format-badge";
 import { PageStateCard } from "@/components/dashboard/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AIServiceSummary } from "@/hooks/use-api";
+import type { AIServiceSummary } from "@/hooks/use-api/use-ai";
 
 const TokenChart = dynamic(
   () => import("@/components/ai/token-chart").then((m) => m.TokenChart),

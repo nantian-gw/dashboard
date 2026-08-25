@@ -302,6 +302,23 @@ test("auto refresh control is wired into live dashboard query polling", () => {
   }
 });
 
+test("dashboard client surfaces import concrete hook modules instead of the hook barrel", () => {
+  for (const rootDir of [
+    "src/app/[locale]/(dashboard)",
+    "src/components/dashboard",
+    "src/components/resources",
+    "src/components/ai",
+  ]) {
+    for (const { path, source } of readSourcesUnder(rootDir)) {
+      assert.doesNotMatch(
+        source,
+        /from\s+"@\/hooks\/use-api";/,
+        `${path} must import from concrete hook modules to avoid shared chunk coupling`
+      );
+    }
+  }
+});
+
 test("sidebar navigation is plugin-driven instead of hard-coded optional modules", () => {
   const source = readSource("src/components/dashboard/sidebar-nav.tsx");
   assert.doesNotMatch(
@@ -314,6 +331,8 @@ test("sidebar navigation is plugin-driven instead of hard-coded optional modules
   assert.match(source, /navGroups/, "sidebar nav must group enabled plugin entries");
   assert.match(source, /nav\.groups\.\$\{group\.id\}/, "sidebar nav group headings must be localized");
   assert.match(source, /isActivePath/, "sidebar nav must use explicit route-boundary active matching");
+  assert.match(source, /prefetch=\{false\}/, "sidebar nav must disable viewport route prefetch for always-visible links");
+  assert.match(source, /queryPrewarm=\{false\}/, "sidebar nav must disable query prewarm for always-visible links");
   assert.match(source, /export function MobileSidebarNav/, "sidebar nav must expose a mobile trigger for the top bar");
   assert.match(source, /overflow-y-auto/, "sidebar nav must scroll long grouped navigation lists");
   assert.doesNotMatch(source, /pathname\.includes/, "sidebar nav must not use broad substring matching for active state");
@@ -538,8 +557,18 @@ test("shared dashboard navigation surfaces prewarm approved hotspots without cha
   );
   assert.match(
     linkSource,
-    /prewarmDashboardQueries/,
-    "LocalizedLink must trigger best-effort query prewarm on early-intent events"
+    /import\("@\/lib\/dashboard-query-prewarm"\)/,
+    "LocalizedLink must lazy-load query prewarm work after early-intent events"
+  );
+  assert.doesNotMatch(
+    linkSource,
+    /import\s+\{\s*prewarmDashboardQueries\s*\}\s+from\s+"@\/lib\/dashboard-query-prewarm"/,
+    "LocalizedLink must not statically import dashboard query prewarm into the shared shell"
+  );
+  assert.match(
+    linkSource,
+    /requestIdleCallback/,
+    "LocalizedLink must defer query prewarm until idle time when available"
   );
   assert.match(
     linkSource,
@@ -592,15 +621,10 @@ test("shared dashboard navigation surfaces prewarm approved hotspots without cha
     "LocalizedLink must keep focus-triggered prewarm immediate instead of delaying it behind hover intent"
   );
 
-  assert.match(
+  assert.doesNotMatch(
     routerSource,
-    /useQueryClient/,
-    "useLocalizedDashboardRouter must reuse the shared query client"
-  );
-  assert.match(
-    routerSource,
-    /prewarmDashboardQueries/,
-    "useLocalizedDashboardRouter must trigger best-effort query prewarm for imperative navigation"
+    /useQueryClient|prewarmDashboardQueries/,
+    "useLocalizedDashboardRouter must keep data prewarm out of the synchronous imperative navigation path"
   );
   assert.match(
     routerSource,
@@ -615,33 +639,28 @@ test("shared dashboard navigation surfaces prewarm approved hotspots without cha
 
   assert.match(
     searchSource,
-    /useDeferredValue/,
-    "GlobalSearch must defer typed input before issuing fetch-heavy result updates"
-  );
-  assert.match(
-    searchSource,
     /startTransition/,
     "GlobalSearch must wrap result navigation in a transition"
   );
   assert.match(
     searchSource,
-    /const \{ push, prefetch \} = useLocalizedDashboardRouter\(\)/,
-    "GlobalSearch must reuse the shared localized router wrapper for both navigation and prewarm"
+    /const \{ push \} = useLocalizedDashboardRouter\(\)/,
+    "GlobalSearch must reuse the shared localized router wrapper for navigation"
   );
   assert.match(
     searchSource,
-    /void prefetch\(item\.href\)/,
-    "GlobalSearch must prewarm explicit result targets before click navigation"
+    /backendDebounceRef[\s\S]*setTimeout/,
+    "GlobalSearch must debounce backend search requests explicitly"
+  );
+  assert.doesNotMatch(
+    searchSource,
+    /void prefetch\(/,
+    "GlobalSearch must not prefetch result targets on hover, focus, or click"
   );
   assert.match(
     searchSource,
-    /query === typedQuery|deferredSearch\.trim\(\)\s*===\s*search\.trim\(\)/,
-    "GlobalSearch must gate result interaction until deferred and typed queries are aligned"
-  );
-  assert.match(
-    searchSource,
-    /void prefetch\(href\)|void prefetch\(selectedResult\.href\)/,
-    "GlobalSearch must prewarm the active result when keyboard selection opens it"
+    /query === typedQuery/,
+    "GlobalSearch must gate result interaction until debounced and typed queries are aligned"
   );
 });
 

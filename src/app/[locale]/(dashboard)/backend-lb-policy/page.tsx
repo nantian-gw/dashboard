@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useBackendLb } from "@/hooks/use-api";
+import { useBackendLb } from "@/hooks/use-api/use-gateways";
 import type { BackendLbPolicyRow } from "@/lib/admin-models";
 import { LocalizedLink } from "@/components/dashboard/localized-link";
 import { StatusBadge } from "@/components/dashboard/status-badge";
