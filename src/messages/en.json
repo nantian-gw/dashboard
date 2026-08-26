@@ -654,6 +654,7 @@
     "delete_failed": "Delete failed"
   },
   "actions": {
+    "cancel": "Cancel",
     "create_gateway": "Create Gateway",
     "create_route": "Create Route",
     "create_backend_tls": "Create BackendTLSPolicy",

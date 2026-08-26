@@ -10,6 +10,18 @@ function readSource(relativePath) {
   return readFileSync(resolve(root, relativePath), "utf8");
 }
 
+function flattenMessageKeys(value, prefix = "", keys = []) {
+  for (const [key, child] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (child && typeof child === "object" && !Array.isArray(child)) {
+      flattenMessageKeys(child, path, keys);
+    } else {
+      keys.push(path);
+    }
+  }
+  return keys;
+}
+
 function readSourcesUnder(relativeDir) {
   const base = resolve(root, relativeDir);
   const files = [];
@@ -51,6 +63,45 @@ test("legacy root provider module was removed", () => {
     true,
     "the dashboard locale provider module should remain after removing the legacy root provider module"
   );
+});
+
+test("root layout passes proxy nonce into the theme bootstrap script", () => {
+  const source = readSource("src/app/layout.tsx");
+  assert.match(source, /\(await headers\(\)\)\.get\("x-nonce"\)/);
+  assert.match(source, /<ThemeProvider[^>]*nonce=\{nonce\}/s);
+});
+
+test("production start script prepares standalone assets and validates auth secret", () => {
+  const packageJson = JSON.parse(readSource("package.json"));
+  const source = readSource("scripts/start-standalone.mjs");
+
+  assert.equal(packageJson.scripts.start, "node scripts/start-standalone.mjs");
+  assert.match(source, /\.next", "static"/);
+  assert.match(source, /standaloneDir, "\.next", "static"/);
+  assert.match(source, /"public"/);
+  assert.match(source, /AUTH_SECRET/);
+  assert.match(source, /NEXTAUTH_SECRET/);
+  assert.match(source, /AUTH_TRUST_HOST/);
+});
+
+test("localized message catalogs stay structurally aligned", () => {
+  const en = JSON.parse(readSource("src/messages/en.json"));
+  const zh = JSON.parse(readSource("src/messages/zh.json"));
+  const enKeys = flattenMessageKeys(en).sort();
+  const zhKeys = flattenMessageKeys(zh).sort();
+
+  assert.deepEqual(
+    zhKeys.filter((key) => !enKeys.includes(key)),
+    [],
+    "zh messages must not define keys missing from en"
+  );
+  assert.deepEqual(
+    enKeys.filter((key) => !zhKeys.includes(key)),
+    [],
+    "zh messages must include every en message key"
+  );
+  assert.equal(en.actions.cancel, "Cancel");
+  assert.equal(zh.actions.cancel, "取消");
 });
 
 test("localized overview deep link is routable", () => {

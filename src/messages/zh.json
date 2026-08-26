@@ -126,6 +126,7 @@
       "table_subtitle": "当前筛选下可见 {count} 个后端"
     },
     "backendtls": { "title": "后端 TLS", "subtitle": "审查后端 TLS 策略状态和受影响的服务。" },
+    "backendlb": { "title": "后端负载均衡", "subtitle": "管理后端负载均衡、会话保持和熔断策略。" },
     "nodes": { "title": "节点", "subtitle": "追踪数据面就绪状态、ACK 状态和服务快照版本。" },
     "diagnostics": { "title": "诊断", "subtitle": "汇总管理源、快照、Gateway、Route、监听器和节点问题。" },
     "circuitBreaker": {
@@ -373,7 +374,49 @@
        "submit": "保存更改"
      }
    },
-   "aiservice": {
+    "backendlb": {
+      "create": {
+        "title": "创建 BackendLBPolicy",
+        "description": "配置后端负载均衡、会话保持和熔断器",
+        "basic_info": "基本信息",
+        "name": "名称",
+        "name_placeholder": "my-lb-policy",
+        "namespace": "命名空间",
+        "target_title": "目标后端",
+        "target_desc": "此策略应用的后端服务",
+        "add_target_ref": "添加目标",
+        "target_group": "组",
+        "target_kind": "类型",
+        "target_name": "名称",
+        "session_title": "会话保持",
+        "session_desc": "将同一客户端的请求保持路由到同一后端",
+        "session_type": "类型",
+        "session_name": "会话名称",
+        "session_name_placeholder": "my-session",
+        "cookie_lifetime": "Cookie 生命周期",
+        "absolute_timeout": "绝对超时",
+        "idle_timeout": "空闲超时",
+        "lb_title": "负载均衡",
+        "lb_desc": "在后端实例之间分发请求",
+        "lb_strategy": "策略",
+        "hash_key_type": "哈希键",
+        "hash_header_name": "Header 名称",
+        "cb_title": "熔断器",
+        "cb_desc": "通过限制并发请求保护后端免于过载",
+        "max_inflight_requests": "最大并发请求数",
+        "cancel": "取消",
+        "creating": "创建中...",
+        "submit": "创建 BackendLBPolicy",
+        "error_failed": "创建 BackendLBPolicy 失败"
+      },
+      "edit": {
+        "title": "编辑 BackendLBPolicy",
+        "description": "修改后端负载均衡策略",
+        "saving": "保存中...",
+        "submit": "保存更改"
+      }
+    },
+    "aiservice": {
     "create": {
       "title": "创建 AI 服务",
       "description": "配置 AI 后端提供商和模型设置",
@@ -561,6 +604,10 @@
     "backends": "后端",
     "ca_certificate": "CA 证书",
     "target_ref": "目标引用",
+    "target_refs": "目标引用",
+    "session_persistence": "会话保持",
+    "load_balancing": "负载均衡",
+    "circuit_breaker": "熔断器",
     "ready": "就绪",
     "ack_state": "ACK 状态",
     "snapshot_version": "快照版本",
@@ -607,6 +654,7 @@
     "delete_failed": "删除失败"
   },
   "actions": {
+    "cancel": "取消",
     "create_gateway": "创建网关",
     "create_route": "创建路由",
     "create_backend_tls": "创建 BackendTLSPolicy",

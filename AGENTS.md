@@ -7,6 +7,7 @@ Next.js 16 App Router admin console. BFF proxies to controlplane (`:18081`) and 
 ```bash
 npm run dev          # Turbopack dev server on :3000
 npm run build        # Production build (standalone output)
+AUTH_SECRET=... AUTH_TRUST_HOST=true npm run start  # Production standalone server
 npm run check        # Full CI: validate-app-router → test → lint → build
 npm run lint         # ESLint only
 npm test             # Node.js native test runner (node --test)
@@ -84,4 +85,4 @@ Tests transpile TypeScript at runtime using the `typescript` package — no buil
 - `server.mjs` is excluded from linting and type checking.
 - `dompurify` and `postcss` have pinned versions in `overrides` — do not remove.
 - `next.config.ts`: `output: "standalone"`, `transpilePackages: ["recharts"]`, `optimizePackageImports: ["lucide-react"]`.
-- Docker: multi-stage build, runs as `node` user, `AUTH_TRUST_HOST=true` required for NextAuth behind reverse proxy.
+- Docker: multi-stage build, runs as `node` user, `AUTH_SECRET` required at runtime, `AUTH_TRUST_HOST=true` required for NextAuth behind reverse proxy.
