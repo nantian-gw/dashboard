@@ -36,6 +36,15 @@ The dev server runs at `http://localhost:3000`.
 npm run check
 ```
 
+## Production Start
+
+```bash
+npm run build
+AUTH_SECRET="$(openssl rand -base64 32)" AUTH_TRUST_HOST=true npm run start
+```
+
+`npm run start` runs the Next.js standalone server and prepares its static assets. `AUTH_SECRET` is required so Auth.js can create and verify encrypted sessions; `AUTH_TRUST_HOST=true` is required for Auth.js behind the dashboard host/proxy.
+
 ## License
 
 Apache 2.0 — see [LICENSE](./LICENSE).

@@ -30,4 +30,4 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost:3000/healthz || exit 1
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "if [ -z \"$AUTH_SECRET\" ] && [ -z \"$NEXTAUTH_SECRET\" ]; then echo 'AUTH_SECRET is required before starting the production dashboard server.' >&2; exit 1; fi; node server.js"]

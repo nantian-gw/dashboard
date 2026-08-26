@@ -54,3 +54,23 @@ test("docker workflow publishes multi-arch release tag images without changing m
     "manifest job must merge arch-specific images into multi-arch image"
   );
 });
+
+test("docker image fails fast when auth secret is missing", () => {
+  const source = readSource("Dockerfile");
+
+  assert.match(
+    source,
+    /AUTH_SECRET/,
+    "Dockerfile must check AUTH_SECRET before starting the production server"
+  );
+  assert.match(
+    source,
+    /NEXTAUTH_SECRET/,
+    "Dockerfile must allow the Auth.js-compatible NEXTAUTH_SECRET fallback"
+  );
+  assert.match(
+    source,
+    /AUTH_SECRET is required before starting the production dashboard server\./,
+    "missing production auth secret should fail fast with a clear message"
+  );
+});

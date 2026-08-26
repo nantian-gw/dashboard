@@ -34,7 +34,7 @@ function cspWithNonce(nonce: string): string {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
-    `script-src 'self' 'unsafe-inline' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}'`,
     "worker-src 'self' blob:",
     "connect-src 'self'",
   ].join("; ");
@@ -51,9 +51,42 @@ function hasAuthSessionCookie(request: NextRequest): boolean {
   });
 }
 
+function isRedirectResponse(response: NextResponse): boolean {
+  return response.headers.has("location") || response.headers.has("x-middleware-redirect");
+}
+
+function forwardNonceToRenderRequest(
+  response: NextResponse,
+  request: NextRequest,
+  nonce: string,
+  csp: string
+): void {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const overrideResponse = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+
+  for (const [key, value] of overrideResponse.headers) {
+    if (key === "x-middleware-next") continue;
+    if (key === "x-middleware-override-headers" || key.startsWith("x-middleware-request-")) {
+      response.headers.set(key, value);
+    }
+  }
+}
+
 function withRuntimeSecurityHeaders(response: NextResponse, request: NextRequest, nonce?: string): NextResponse {
   if (nonce) {
-    response.headers.set("Content-Security-Policy", cspWithNonce(nonce));
+    const csp = cspWithNonce(nonce);
+    response.headers.set("Content-Security-Policy", csp);
+
+    if (!isRedirectResponse(response)) {
+      forwardNonceToRenderRequest(response, request, nonce, csp);
+    }
 
     // Set CSRF token cookie on page responses only. API routes are protected by
     // the current page cookie and should not rotate Set-Cookie on polling reads.

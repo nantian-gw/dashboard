@@ -74,12 +74,12 @@ function buildApp() {
 
 function startServer() {
   return new Promise((resolvePromise, reject) => {
-    const serverPath = resolve(root, ".next", "standalone", "server.js");
-    if (!existsSync(serverPath)) {
-      return reject(new Error(`Server not found at ${serverPath}. Build first.`));
+    const startScriptPath = resolve(root, "scripts", "start-standalone.mjs");
+    if (!existsSync(startScriptPath)) {
+      return reject(new Error(`Standalone start script not found at ${startScriptPath}.`));
     }
 
-    serverProcess = spawn("node", [serverPath], {
+    serverProcess = spawn("node", [startScriptPath], {
       cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
       env: {
@@ -214,6 +214,13 @@ test("visual regression — page screenshots", { concurrency: 1 }, async (t) => 
         deviceScaleFactor: 1,
       });
       const page = await context.newPage();
+      const runtimeErrors = [];
+      page.on("console", (message) => {
+        if (message.type() === "error") runtimeErrors.push(message.text());
+      });
+      page.on("pageerror", (error) => {
+        runtimeErrors.push(error.message);
+      });
 
       try {
         await page.goto(`${BASE_URL}${path}`, {
@@ -222,6 +229,15 @@ test("visual regression — page screenshots", { concurrency: 1 }, async (t) => 
         });
         // Small extra wait for any client-side rendering
         await page.waitForTimeout(1000);
+
+        const blockingRuntimeErrors = runtimeErrors.filter((message) =>
+          /Content Security Policy|MISSING_MESSAGE|Refused to (?:execute script|apply style)|MIME type|\/_next\/static\//i.test(message)
+        );
+        assert.deepEqual(
+          blockingRuntimeErrors,
+          [],
+          `Runtime asset, CSP, and i18n errors must not appear on ${path}`,
+        );
 
         const actualPath = await captureScreenshot(page, name);
 

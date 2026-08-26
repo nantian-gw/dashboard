@@ -59,18 +59,29 @@ function loadProxy({ parentEnv = {}, env = {}, authImpl = async () => null } = {
   });
 
   class MockNextResponse {
-    constructor(type, url) {
+    constructor(type, url, init = {}) {
       this.type = type;
       this.url = url;
       this.headers = new Headers();
+      if (init.request?.headers) {
+        const requestHeaders = new Headers(init.request.headers);
+        const keys = [];
+        for (const [key, value] of requestHeaders) {
+          keys.push(key);
+          this.headers.set(`x-middleware-request-${key}`, value);
+        }
+        this.headers.set("x-middleware-override-headers", keys.join(","));
+      }
     }
 
-    static next() {
-      return new MockNextResponse("next");
+    static next(init) {
+      return new MockNextResponse("next", undefined, init);
     }
 
     static redirect(url) {
-      return new MockNextResponse("redirect", url.toString());
+      const response = new MockNextResponse("redirect", url.toString());
+      response.headers.set("location", url.toString());
+      return response;
     }
   }
 
@@ -203,13 +214,43 @@ test("dashboard proxy sets CSP with per-request nonce", async () => {
   const response = await proxy(createRequest("/en/login"));
   const csp = response.headers.get("Content-Security-Policy");
   assert.ok(csp, "CSP header must be present");
-  assert.match(csp, /script-src 'self' 'unsafe-inline' 'nonce-/);
+  assert.match(csp, /script-src 'self' 'nonce-/);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
   assert.doesNotMatch(csp, /'strict-dynamic'/);
-  // script-src must contain unsafe-inline for Next.js inline scripts
-  assert.match(csp, /script-src[^;]*'unsafe-inline'/);
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /object-src 'none'/);
+});
+
+test("dashboard proxy forwards CSP nonce into rendered page requests", async () => {
+  const { proxy, createRequest } = loadProxy();
+
+  const response = await proxy(createRequest("/en/login"));
+  const csp = response.headers.get("Content-Security-Policy");
+  const nonce = csp?.match(/'nonce-([^']+)'/)?.[1];
+
+  assert.ok(nonce, "CSP must include a script nonce");
+  assert.equal(response.headers.get("x-middleware-request-x-nonce"), nonce);
+  assert.equal(response.headers.get("x-middleware-request-content-security-policy"), csp);
+  assert.match(
+    response.headers.get("x-middleware-override-headers") ?? "",
+    /(?:^|,)x-nonce(?:,|$)/
+  );
+  assert.match(
+    response.headers.get("x-middleware-override-headers") ?? "",
+    /(?:^|,)content-security-policy(?:,|$)/
+  );
+});
+
+test("dashboard proxy does not attach internal request override headers to redirects", async () => {
+  const { proxy, createRequest } = loadProxy();
+
+  const response = await proxy(createRequest("/"));
+
+  assert.equal(response.type, "redirect");
+  assert.equal(response.headers.get("x-middleware-override-headers"), null);
+  assert.equal(response.headers.get("x-middleware-request-x-nonce"), null);
+  assert.ok(response.headers.get("Content-Security-Policy"));
 });
 
 test("dashboard proxy does not rotate page-only headers on API requests", async () => {
