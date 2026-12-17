@@ -124,7 +124,7 @@ export default async function proxy(request: NextRequest) {
   if (loginMatch) {
     const locale = loginMatch[1];
     const session = hasAuthSessionCookie(request) ? await auth() : null;
-    if (session) {
+    if (session?.user) {
       return withRuntimeSecurityHeaders(
         NextResponse.redirect(new URL(`/${locale}/overview`, request.url)),
         request, nonce
