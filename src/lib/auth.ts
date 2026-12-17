@@ -9,6 +9,10 @@ const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
 const AUTH_ERROR_CODE_INVALID = "invalid";
 const AUTH_ERROR_CODE_RATE_LIMITED = "rate_limited";
 const AUTH_ERROR_CODE_NETWORK = "network";
+const TOKEN_REVALIDATION_INTERVAL_MS = 3600 * 1000;
+const TOKEN_REVALIDATE_BEFORE_EXPIRY_MS = 300_000;
+const NETWORK_ERROR_GRACE_PERIOD_MS = 300_000;
+const NETWORK_ERROR_RETRY_INTERVAL_MS = 60_000;
 const SUPPRESSED_AUTH_ERROR_CODES = new Set([
   "credentials",
   AUTH_ERROR_CODE_INVALID,
@@ -20,6 +24,12 @@ type TokenVerificationOutcome =
   | { result: "valid" }
   | { result: "invalid" }
   | { result: "network_error"; error?: Error; responseStatus?: number };
+type AuthJwt = import("@auth/core/jwt").JWT & {
+  accessToken?: string;
+  expiresAt?: number;
+  revoked?: boolean;
+  networkErrorSince?: number;
+};
 
 const authRateLimiter = createFixedWindowRateLimiter({
   limit: AUTH_RATE_LIMIT_MAX_ATTEMPTS,
@@ -190,20 +200,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     jwt: async ({ token, user }) => {
+      const authToken = token as AuthJwt;
       if (user?.token) {
-        token.accessToken = user.token;
-        token.expiresAt = Date.now() + 3600 * 1000; // 1 hour from login
+        authToken.accessToken = user.token;
+        authToken.expiresAt = Date.now() + TOKEN_REVALIDATION_INTERVAL_MS;
+        delete authToken.revoked;
+        delete authToken.networkErrorSince;
       }
+      if (authToken.revoked || !authToken.accessToken) return null;
       if (
-        token.expiresAt &&
-        Date.now() > (token.expiresAt as number) - 300_000
+        typeof authToken.expiresAt === "number" &&
+        Date.now() > authToken.expiresAt - TOKEN_REVALIDATE_BEFORE_EXPIRY_MS
       ) {
-        token = await revalidateAccessToken(token);
+        return revalidateAccessToken(authToken);
       }
-      return token;
+      return authToken;
     },
     session: async ({ session, token }) => {
-      void token;
+      const authToken = token as AuthJwt | undefined;
+      if (!authToken || authToken.revoked || !authToken.accessToken) {
+        return { expires: session.expires };
+      }
       return session;
     },
   },
@@ -219,7 +236,11 @@ export async function getServerAccessToken(request: Request): Promise<string | n
     secret: process.env.AUTH_SECRET,
     secureCookie: isSecureAuthRequest(request),
   });
-  const accessToken = typeof token?.accessToken === "string" ? token.accessToken.trim() : "";
+  if (!token) return null;
+  const authToken = token as AuthJwt;
+  if (authToken.revoked) return null;
+  if (typeof token.exp === "number" && Date.now() >= token.exp * 1000) return null;
+  const accessToken = typeof authToken.accessToken === "string" ? authToken.accessToken.trim() : "";
   return accessToken || null;
 }
 
@@ -264,18 +285,39 @@ async function verifyTokenAgainstControlplaneDetailed(
   }
 }
 
-async function revalidateAccessToken(token: import("@auth/core/jwt").JWT): Promise<import("@auth/core/jwt").JWT> {
-  if (!token.accessToken) return token;
+function revokeToken(token: AuthJwt): null {
+  delete token.accessToken;
+  delete token.expiresAt;
+  delete token.networkErrorSince;
+  token.revoked = true;
+  return null;
+}
 
-  const verification = await verifyTokenAgainstControlplaneDetailed(
-    token.accessToken as string
-  );
+async function revalidateAccessToken(token: AuthJwt): Promise<AuthJwt | null> {
+  if (!token.accessToken) return revokeToken(token);
+
+  const verification = await verifyTokenAgainstControlplaneDetailed(token.accessToken);
+  const now = Date.now();
 
   if (verification.result === "valid") {
-    token.expiresAt = Date.now() + 3600 * 1000;
+    token.expiresAt = now + TOKEN_REVALIDATION_INTERVAL_MS;
+    delete token.networkErrorSince;
+    return token;
   }
-  // If invalid or network error, keep existing token (session will expire naturally)
 
+  if (verification.result === "invalid") {
+    return revokeToken(token);
+  }
+
+  const graceStartedAt =
+    typeof token.networkErrorSince === "number" ? token.networkErrorSince : now;
+  if (now - graceStartedAt >= NETWORK_ERROR_GRACE_PERIOD_MS) {
+    return revokeToken(token);
+  }
+  token.networkErrorSince = graceStartedAt;
+  // Delay the next revalidation attempt instead of retrying on every request.
+  token.expiresAt =
+    now + TOKEN_REVALIDATE_BEFORE_EXPIRY_MS + NETWORK_ERROR_RETRY_INTERVAL_MS;
   return token;
 }
 

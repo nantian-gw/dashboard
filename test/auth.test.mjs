@@ -572,3 +572,155 @@ test("auth logger suppresses expected credential failures but keeps network and 
   plainAuthConfig.logger.error(new Error("plain failure"));
   assert.ok(plainLogs.length > 0);
 });
+
+test("jwt callback revokes the session when revalidation returns 401", async () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({ ok: false, status: 401 }),
+  });
+  const token = {
+    accessToken: "secret-token",
+    expiresAt: Date.now() - 1000,
+  };
+
+  const result = await authConfig.callbacks.jwt({ token });
+
+  assert.equal(result, null);
+  assert.equal(token.accessToken, undefined);
+  assert.equal(token.revoked, true);
+});
+
+test("jwt callback revokes the session when revalidation returns 403", async () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({ ok: false, status: 403 }),
+  });
+
+  const result = await authConfig.callbacks.jwt({
+    token: { accessToken: "secret-token", expiresAt: Date.now() - 1000 },
+  });
+
+  assert.equal(result, null);
+});
+
+test("jwt callback revokes the session when revalidation returns authenticated false", async () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: false }),
+    }),
+  });
+
+  const result = await authConfig.callbacks.jwt({
+    token: { accessToken: "secret-token", expiresAt: Date.now() - 1000 },
+  });
+
+  assert.equal(result, null);
+});
+
+test("jwt callback extends expiresAt when revalidation succeeds", async () => {
+  const before = Date.now();
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: true }),
+    }),
+  });
+  const token = { accessToken: "secret-token", expiresAt: before - 1000 };
+
+  const result = await authConfig.callbacks.jwt({ token });
+
+  assert.ok(result);
+  assert.equal(result.accessToken, "secret-token");
+  assert.ok(result.expiresAt > before + 3600 * 1000 - 5000);
+  assert.equal(result.revoked, undefined);
+});
+
+test("jwt callback keeps the session during a network error grace period without retrying every request", async () => {
+  let fetchCalls = 0;
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      throw new Error("upstream unavailable");
+    },
+  });
+  const token = { accessToken: "secret-token", expiresAt: Date.now() - 1000 };
+
+  const first = await authConfig.callbacks.jwt({ token });
+  assert.ok(first);
+  assert.equal(fetchCalls, 1);
+  assert.equal(typeof first.networkErrorSince, "number");
+  assert.equal(first.accessToken, "secret-token");
+
+  const second = await authConfig.callbacks.jwt({ token: first });
+  assert.ok(second);
+  assert.equal(fetchCalls, 1);
+  assert.equal(second.accessToken, "secret-token");
+});
+
+test("jwt callback revokes the session when the network error grace period expires", async () => {
+  let fetchCalls = 0;
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      throw new Error("upstream unavailable");
+    },
+  });
+
+  const result = await authConfig.callbacks.jwt({
+    token: {
+      accessToken: "secret-token",
+      expiresAt: Date.now() - 1000,
+      networkErrorSince: Date.now() - 10 * 60 * 1000,
+    },
+  });
+
+  assert.equal(result, null);
+  assert.equal(fetchCalls, 1);
+});
+
+test("session callback propagates a revoked token as an unauthenticated session", async () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+  });
+
+  const session = await authConfig.callbacks.session({
+    session: {
+      user: { name: "Admin", email: "admin@nantian-gw" },
+      expires: "2099-01-01T00:00:00.000Z",
+    },
+    token: { revoked: true },
+  });
+
+  assert.equal(session.user, undefined);
+  assert.equal(session.expires, "2099-01-01T00:00:00.000Z");
+});
+
+test("server access token rejects a revoked JWT", async () => {
+  const { getServerAccessToken } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    getTokenImpl: async () => ({ accessToken: "secret-token", revoked: true }),
+  });
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary")
+  );
+
+  assert.equal(token, null);
+});
+
+test("server access token rejects an expired JWT", async () => {
+  const { getServerAccessToken } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    getTokenImpl: async () => ({
+      accessToken: "secret-token",
+      exp: Math.floor(Date.now() / 1000) - 10,
+    }),
+  });
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary")
+  );
+
+  assert.equal(token, null);
+});
