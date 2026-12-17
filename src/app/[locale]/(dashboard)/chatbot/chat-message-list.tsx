@@ -4,7 +4,7 @@ import { memo } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Bot, User, FileText, GitCompare } from "lucide-react";
+import { Bot, User, FileText, GitCompare, AlertCircle } from "lucide-react";
 import type { ChatMessage } from "./page";
 
 // ─── ChatBubble ─────────────────────────────────────────────────────────────
@@ -69,6 +69,18 @@ const ChatBubble = memo(function ChatBubble({
               <GitCompare className="h-3 w-3" />
               Diff + IR
             </Badge>
+          </div>
+        )}
+        {msg.status && (
+          <p className="mt-1.5 text-xs text-muted-foreground">{msg.status}</p>
+        )}
+        {msg.error && (
+          <div
+            role="alert"
+            className="mt-2 flex items-start gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-xs text-red-600 dark:text-red-400"
+          >
+            <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+            <span className="whitespace-pre-wrap break-words">{msg.error}</span>
           </div>
         )}
       </div>

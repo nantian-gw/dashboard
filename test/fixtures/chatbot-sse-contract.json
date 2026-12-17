@@ -1,0 +1,12 @@
+{
+  "emitter": "nantian-gw/gateway internal/admin/server_chatbot.go",
+  "events": [
+    "error",
+    "correction_error",
+    "correction_failed",
+    "dry_run_status",
+    "manifests",
+    "correction_progress"
+  ],
+  "terminal": "[DONE]"
+}

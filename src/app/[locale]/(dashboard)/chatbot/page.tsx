@@ -21,15 +21,10 @@ export interface ChatMessage {
   manifests?: string;
   diff?: string;
   ir?: string;
+  status?: string;
+  error?: string;
   isStreaming?: boolean;
 }
-
-export type StreamEvent =
-  | { type: "text"; content: string }
-  | { type: "manifests"; content: string }
-  | { type: "diff"; content: string }
-  | { type: "ir"; content: string }
-  | { type: "status"; status: string };
 
 // ─── Page ───────────────────────────────────────────────────────────────────
 

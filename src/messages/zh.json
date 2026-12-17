@@ -860,6 +860,12 @@
       "stream": "无法接收响应流。",
       "unavailable": "AI 助手服务当前不可用。"
     },
+    "status": {
+      "validated": "清单验证通过",
+      "validatedCorrected": "自动纠正后清单验证通过",
+      "validationFailed": "清单验证失败：{error}",
+      "correcting": "正在自动纠正清单（第 {attempt}/{maxRetries} 次）…"
+    },
     "tabs": {
       "config": "配置",
       "manifest": "清单",

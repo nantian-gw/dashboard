@@ -3,30 +3,13 @@
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { readCsrfTokenFromCookies } from "@/lib/api";
-import type { ChatMessage, StreamEvent } from "./page";
+import { createChatStreamParser, type ChatStreamEvent } from "@/lib/chat-sse";
+import type { ChatMessage } from "./page";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 11);
-}
-
-function parseSSELine(line: string): StreamEvent | null {
-  if (!line.startsWith("data: ")) return null;
-  const data = line.slice(6).trim();
-  if (!data || data === "[DONE]") return null;
-  try {
-    const parsed = JSON.parse(data);
-    if (parsed.text) return { type: "text", content: parsed.text };
-    if (parsed.manifests)
-      return { type: "manifests", content: parsed.manifests };
-    if (parsed.diff) return { type: "diff", content: parsed.diff };
-    if (parsed.ir) return { type: "ir", content: parsed.ir };
-    if (parsed.status) return { type: "status", status: parsed.status };
-    return null;
-  } catch {
-    return { type: "text", content: data };
-  }
 }
 
 // ─── Hook ───────────────────────────────────────────────────────────────────
@@ -58,6 +41,12 @@ export function useChatStream() {
       setMessages((prev) => [...prev, userMsg, assistantMsg]);
       setStreaming(true);
 
+      const patchAssistant = (patch: Partial<ChatMessage>) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantMsg.id ? { ...m, ...patch } : m))
+        );
+      };
+
       try {
         const csrfToken = readCsrfTokenFromCookies();
         const headers: Record<string, string> = {
@@ -73,95 +62,85 @@ export function useChatStream() {
         });
 
         if (!res.ok || !res.body) {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsg.id
-                ? {
-                    ...m,
-                    content: t("chatbot.error.stream"),
-                    isStreaming: false,
-                  }
-                : m
-            )
-          );
+          patchAssistant({
+            content: t("chatbot.error.stream"),
+            isStreaming: false,
+          });
           setStreaming(false);
           return;
         }
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
-        let buffer = "";
+        const parser = createChatStreamParser();
         let accumulated = "";
+
+        const applyEvents = (events: ChatStreamEvent[]) => {
+          for (const event of events) {
+            switch (event.type) {
+              case "text":
+                accumulated += event.content;
+                patchAssistant({ content: accumulated });
+                break;
+              case "manifests":
+                patchAssistant({ manifests: event.content });
+                setActiveManifests(event.content);
+                break;
+              case "diff":
+                patchAssistant({ diff: event.content });
+                setActiveDiff(event.content);
+                break;
+              case "ir":
+                patchAssistant({ ir: event.content });
+                setActiveIR(event.content);
+                break;
+              case "status":
+                patchAssistant({ status: event.status });
+                break;
+              case "dry_run_status":
+                patchAssistant({
+                  status: event.success
+                    ? t(
+                        event.corrected
+                          ? "chatbot.status.validatedCorrected"
+                          : "chatbot.status.validated"
+                      )
+                    : t("chatbot.status.validationFailed", {
+                        error: event.error ?? "",
+                      }),
+                });
+                break;
+              case "correction_progress":
+                patchAssistant({
+                  status: t("chatbot.status.correcting", {
+                    attempt: event.attempt,
+                    maxRetries: event.maxRetries,
+                  }),
+                });
+                break;
+              case "error":
+                patchAssistant({ error: event.message });
+                break;
+              case "done":
+                break;
+            }
+          }
+        };
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            const event = parseSSELine(line);
-            if (!event) continue;
-
-            if (event.type === "text") {
-              accumulated += event.content;
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsg.id
-                    ? { ...m, content: accumulated }
-                    : m
-                )
-              );
-            } else if (event.type === "manifests") {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsg.id
-                    ? { ...m, manifests: event.content as string }
-                    : m
-                )
-              );
-              setActiveManifests(event.content as string);
-            } else if (event.type === "diff") {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsg.id
-                    ? { ...m, diff: event.content as string }
-                    : m
-                )
-              );
-              setActiveDiff(event.content as string);
-            } else if (event.type === "ir") {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsg.id
-                    ? { ...m, ir: event.content as string }
-                    : m
-                )
-              );
-              setActiveIR(event.content as string);
-            }
-          }
+          applyEvents(parser.push(decoder.decode(value, { stream: true })));
         }
+        applyEvents(parser.push(decoder.decode()));
+        applyEvents(parser.flush());
 
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantMsg.id ? { ...m, isStreaming: false } : m
-          )
-        );
+        patchAssistant({ isStreaming: false });
       } catch {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantMsg.id
-              ? {
-                  ...m,
-                  content: t("chatbot.error.unavailable"),
-                  isStreaming: false,
-                }
-              : m
-          )
-        );
+        patchAssistant({
+          content: t("chatbot.error.unavailable"),
+          isStreaming: false,
+        });
       } finally {
         setStreaming(false);
       }

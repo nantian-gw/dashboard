@@ -860,6 +860,12 @@
       "stream": "Failed to receive response stream.",
       "unavailable": "Chatbot service is currently unavailable."
     },
+    "status": {
+      "validated": "Manifests validated",
+      "validatedCorrected": "Manifests validated after auto-correction",
+      "validationFailed": "Manifest validation failed: {error}",
+      "correcting": "Auto-correcting manifests (attempt {attempt}/{maxRetries})…"
+    },
     "tabs": {
       "config": "Config",
       "manifest": "Manifest",
