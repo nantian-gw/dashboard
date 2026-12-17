@@ -58,15 +58,21 @@ class NetworkCredentialsError extends CredentialsSignin {
   }
 }
 
-function firstForwardedForValue(value: string | null): string {
-  return value
-    ?.split(",")
-    .map((part) => part.trim())
-    .find(Boolean) ?? "";
+const DEFAULT_AUTH_TRUSTED_PROXY_HOPS = 1;
+
+function parseTrustedProxyHops(raw: string | undefined): number {
+  const trimmed = raw?.trim();
+  if (!trimmed) return DEFAULT_AUTH_TRUSTED_PROXY_HOPS;
+  if (!/^\d+$/.test(trimmed)) return 0;
+  return Number.parseInt(trimmed, 10);
 }
 
-function headerValue(value: string | null): string {
-  return value?.trim() ?? "";
+function forwardedForValues(value: string | null): string[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
 function isSecureAuthRequest(request: Request): boolean {
@@ -79,18 +85,19 @@ function isSecureAuthRequest(request: Request): boolean {
 }
 
 export function getAuthRateLimitKey(request?: Request): string {
-  const forwardedFor = firstForwardedForValue(
+  // Clients can prepend arbitrary entries to X-Forwarded-For; each trusted
+  // proxy appends the peer address it observed on the right, so the client IP
+  // is the entry `hops` positions from the right.
+  const hops = parseTrustedProxyHops(process.env.AUTH_TRUSTED_PROXY_HOPS);
+  if (hops <= 0) return "ip:unknown";
+
+  const forwardedFor = forwardedForValues(
     request?.headers.get("x-forwarded-for") ?? null
   );
-  if (forwardedFor) return `ip:${forwardedFor}`;
+  if (forwardedFor.length < hops) return "ip:unknown";
 
-  const realIp = headerValue(request?.headers.get("x-real-ip") ?? null);
-  if (realIp) return `ip:${realIp}`;
-
-  const cloudflareIp = headerValue(request?.headers.get("cf-connecting-ip") ?? null);
-  if (cloudflareIp) return `ip:${cloudflareIp}`;
-
-  return "ip:unknown";
+  const clientIp = forwardedFor[forwardedFor.length - hops];
+  return clientIp ? `ip:${clientIp}` : "ip:unknown";
 }
 
 export function checkAuthRateLimit(request?: Request): RateLimitResult {
