@@ -27,6 +27,7 @@ import {
   buildCacheKey,
   buildAuthCacheScope,
 } from "@/lib/bff-cache";
+import { resolveProxyTargetUrl } from "@/lib/proxy-target";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -84,13 +85,16 @@ export async function handler(request: NextRequest): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const slug = pathname.replace("/api/dataplane", "") || "/";
   const legacyTarget = request.method === "GET" ? legacyDataplaneTarget(slug) : null;
-  let targetUrl: URL;
-  try {
-    targetUrl = legacyTarget
-      ? new URL(legacyTarget.path, legacyTarget.target)
-      : new URL(slug, DEFAULT_TARGET);
-  } catch {
-    targetUrl = new URL(DEFAULT_TARGET);
+  const upstreamTarget = legacyTarget ? legacyTarget.target : DEFAULT_TARGET;
+  const targetUrl = resolveProxyTargetUrl(
+    legacyTarget ? legacyTarget.path : slug,
+    upstreamTarget
+  );
+  if (!targetUrl) {
+    return NextResponse.json(
+      { error: "invalid_proxy_path", message: "Proxy path must stay on the configured upstream" },
+      { status: 400 }
+    );
   }
   targetUrl.search = request.nextUrl.search;
 
