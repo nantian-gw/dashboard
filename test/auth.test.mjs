@@ -543,6 +543,42 @@ test("untrusted proxy configurations fall back to the shared unknown bucket", as
   }
 });
 
+test("checkAuthRateLimit warns once when AUTH_TRUSTED_PROXY_HOPS is invalid", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+    env: { AUTH_TRUSTED_PROXY_HOPS: "bogus" },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.10" },
+  });
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /AUTH_TRUSTED_PROXY_HOPS/);
+});
+
+test("checkAuthRateLimit warns once when X-Forwarded-For is missing or short", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials");
+  const result = checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(result.allowed, true);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /X-Forwarded-For/);
+});
+
 test("empty token does not consume rate-limit budget", async () => {
   let fetchCalls = 0;
   const { credentialsConfig, resetAuthRateLimitForTests } = loadAuth({
