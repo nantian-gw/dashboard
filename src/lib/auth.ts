@@ -1,6 +1,7 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import { getToken } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
+import { isIP } from "node:net";
 import { CONTROLPLANE_ADMIN_URL } from "@/lib/admin-urls";
 import { createFixedWindowRateLimiter, type RateLimitResult } from "./rate-limit";
 
@@ -60,10 +61,10 @@ class NetworkCredentialsError extends CredentialsSignin {
 
 const DEFAULT_AUTH_TRUSTED_PROXY_HOPS = 1;
 
-function parseTrustedProxyHops(raw: string | undefined): number {
+function parseTrustedProxyHops(raw: string | undefined): number | null {
   const trimmed = raw?.trim();
   if (!trimmed) return DEFAULT_AUTH_TRUSTED_PROXY_HOPS;
-  if (!/^\d+$/.test(trimmed)) return 0;
+  if (!/^\d+$/.test(trimmed)) return null;
   return Number.parseInt(trimmed, 10);
 }
 
@@ -84,38 +85,44 @@ function isSecureAuthRequest(request: Request): boolean {
   }
 }
 
+type RateLimitFallbackReason =
+  | "config-invalid"
+  | "no-trusted-proxy"
+  | "header-missing"
+  | "header-invalid";
+
 type RateLimitKeyResolution = {
   key: string;
-  configInvalid: boolean;
-  headerMissing: boolean;
+  fallbackReason?: RateLimitFallbackReason;
 };
 
 function resolveAuthRateLimitKey(request?: Request): RateLimitKeyResolution {
   // Clients can prepend arbitrary entries to X-Forwarded-For; each trusted
   // proxy appends the peer address it observed on the right, so the client IP
   // is the entry `hops` positions from the right.
-  const rawHops = process.env.AUTH_TRUSTED_PROXY_HOPS;
-  const trimmedHops = rawHops?.trim();
-  const hops = parseTrustedProxyHops(rawHops);
-  const configInvalid =
-    trimmedHops !== undefined &&
-    trimmedHops !== "" &&
-    (!/^\d+$/.test(trimmedHops) || hops === 0);
-  if (hops <= 0) {
-    return { key: "ip:unknown", configInvalid, headerMissing: false };
+  const hops = parseTrustedProxyHops(process.env.AUTH_TRUSTED_PROXY_HOPS);
+  if (hops === null) {
+    return { key: "ip:unknown", fallbackReason: "config-invalid" };
+  }
+  if (hops === 0) {
+    return { key: "ip:unknown", fallbackReason: "no-trusted-proxy" };
   }
 
   const forwardedFor = forwardedForValues(
     request?.headers.get("x-forwarded-for") ?? null
   );
   if (forwardedFor.length < hops) {
-    return { key: "ip:unknown", configInvalid: false, headerMissing: true };
+    return { key: "ip:unknown", fallbackReason: "header-missing" };
   }
 
   const clientIp = forwardedFor[forwardedFor.length - hops];
-  return clientIp
-    ? { key: `ip:${clientIp}`, configInvalid: false, headerMissing: false }
-    : { key: "ip:unknown", configInvalid: false, headerMissing: true };
+  if (!clientIp) {
+    return { key: "ip:unknown", fallbackReason: "header-missing" };
+  }
+  if (isIP(clientIp) === 0) {
+    return { key: "ip:unknown", fallbackReason: "header-invalid" };
+  }
+  return { key: `ip:${clientIp}` };
 }
 
 export function getAuthRateLimitKey(request?: Request): string {
@@ -132,16 +139,31 @@ function warnRateLimitFallbackOnce(kind: string, message: string): void {
 
 export function checkAuthRateLimit(request?: Request): RateLimitResult {
   const resolution = resolveAuthRateLimitKey(request);
-  if (resolution.configInvalid) {
-    warnRateLimitFallbackOnce(
-      "config-invalid",
-      "AUTH_TRUSTED_PROXY_HOPS is invalid or non-positive; login clients share the ip:unknown rate-limit bucket until it is fixed"
-    );
-  } else if (resolution.headerMissing) {
-    warnRateLimitFallbackOnce(
-      "header-missing",
-      "X-Forwarded-For is missing or shorter than AUTH_TRUSTED_PROXY_HOPS; affected login clients share the ip:unknown rate-limit bucket"
-    );
+  switch (resolution.fallbackReason) {
+    case "config-invalid":
+      warnRateLimitFallbackOnce(
+        "config-invalid",
+        "AUTH_TRUSTED_PROXY_HOPS is invalid; login clients share the ip:unknown rate-limit bucket until it is fixed"
+      );
+      break;
+    case "no-trusted-proxy":
+      warnRateLimitFallbackOnce(
+        "no-trusted-proxy",
+        "AUTH_TRUSTED_PROXY_HOPS is 0; X-Forwarded-For is ignored and login clients share the ip:unknown rate-limit bucket"
+      );
+      break;
+    case "header-missing":
+      warnRateLimitFallbackOnce(
+        "header-missing",
+        "X-Forwarded-For is missing or shorter than AUTH_TRUSTED_PROXY_HOPS; affected login clients share the ip:unknown rate-limit bucket"
+      );
+      break;
+    case "header-invalid":
+      warnRateLimitFallbackOnce(
+        "header-invalid",
+        "the selected X-Forwarded-For hop is not a valid IP address; affected login clients share the ip:unknown rate-limit bucket"
+      );
+      break;
   }
   return authRateLimiter.check(resolution.key);
 }

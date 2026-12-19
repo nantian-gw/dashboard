@@ -543,6 +543,45 @@ test("untrusted proxy configurations fall back to the shared unknown bucket", as
   }
 });
 
+test("AUTH_TRUSTED_PROXY_HOPS=0 is treated as a deliberate no-proxy setting", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+    env: { AUTH_TRUSTED_PROXY_HOPS: "0" },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "203.0.113.10" },
+  });
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /AUTH_TRUSTED_PROXY_HOPS is 0/);
+  assert.doesNotMatch(warnings[0], /invalid/);
+});
+
+test("non-IP trusted hop values fall back to the shared unknown bucket", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, getAuthRateLimitKey, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "203.0.113.10, not-an-ip" },
+  });
+  assert.equal(getAuthRateLimitKey(request), "ip:unknown");
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /not a valid IP address/);
+});
+
 test("checkAuthRateLimit warns once when AUTH_TRUSTED_PROXY_HOPS is invalid", () => {
   const warnings = [];
   const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
