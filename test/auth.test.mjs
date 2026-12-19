@@ -35,6 +35,7 @@ function loadAuth({
   consoleImpl = console,
   authImpl = () => undefined,
   getTokenImpl = async () => null,
+  env = {},
 }) {
   const source = readFileSync(resolve(root, "src/lib/auth.ts"), "utf8");
   const { outputText } = ts.transpileModule(source, {
@@ -115,6 +116,7 @@ function loadAuth({
     process: {
       env: {
         AUTH_SECRET: "test-auth-secret",
+        ...env,
       },
     },
     require: mockRequire,
@@ -383,7 +385,7 @@ test("authorization rate limit blocks repeated attempts for the same forwarded c
 
   const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
     headers: {
-      "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+      "x-forwarded-for": "198.51.100.99, 203.0.113.10",
     },
   });
 
@@ -413,10 +415,10 @@ test("authorization rate limit isolates different forwarded clients", async () =
   resetAuthRateLimitForTests();
 
   const clientA = new Request("http://dashboard.test/api/auth/callback/credentials", {
-    headers: { "x-forwarded-for": "203.0.113.10" },
+    headers: { "x-forwarded-for": "198.51.100.99, 203.0.113.10" },
   });
   const clientB = new Request("http://dashboard.test/api/auth/callback/credentials", {
-    headers: { "x-forwarded-for": "203.0.113.11" },
+    headers: { "x-forwarded-for": "198.51.100.99, 203.0.113.11" },
   });
 
   for (let i = 0; i < 10; i += 1) {
@@ -437,14 +439,20 @@ test("authorization rate limit isolates different forwarded clients", async () =
   assert.equal(fetchCalls, 11);
 });
 
-test("authorization rate limit uses forwarded, real IP, and Cloudflare headers with fallback order", async () => {
+test("authorization rate limit ignores spoofable leftmost X-Forwarded-For values", async () => {
   const { getAuthRateLimitKey } = loadAuth({
     fetchImpl: async () => ({ ok: true, status: 200 }),
   });
 
   assert.equal(
     getAuthRateLimitKey(new Request("http://dashboard.test", {
-      headers: { "x-forwarded-for": " 203.0.113.12 , 10.0.0.1" },
+      headers: { "x-forwarded-for": " 1.1.1.1 , 203.0.113.12" },
+    })),
+    "ip:203.0.113.12"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "2.2.2.2, 203.0.113.12" },
     })),
     "ip:203.0.113.12"
   );
@@ -455,26 +463,197 @@ test("authorization rate limit uses forwarded, real IP, and Cloudflare headers w
         "x-real-ip": "198.51.100.20",
       },
     })),
-    "ip:198.51.100.20"
+    "ip:unknown"
   );
   assert.equal(
     getAuthRateLimitKey(new Request("http://dashboard.test", {
       headers: {
         "x-real-ip": "198.51.100.21",
-      },
-    })),
-    "ip:198.51.100.21"
-  );
-  assert.equal(
-    getAuthRateLimitKey(new Request("http://dashboard.test", {
-      headers: {
-        "x-real-ip": " ",
         "cf-connecting-ip": "198.51.100.22",
       },
     })),
-    "ip:198.51.100.22"
+    "ip:unknown"
   );
   assert.equal(getAuthRateLimitKey(), "ip:unknown");
+});
+
+test("authorization rate limit accepts IPv6 trusted hops", async () => {
+  const { getAuthRateLimitKey } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+  });
+
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "1.1.1.1, 2001:db8::7" },
+    })),
+    "ip:2001:db8::7"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "2001:db8::7, 2001:db8::8" },
+    })),
+    "ip:2001:db8::8"
+  );
+});
+
+test("duplicate and whitespace-padded X-Forwarded-For entries keep the rightmost hop", async () => {
+  const { getAuthRateLimitKey } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+  });
+
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "  203.0.113.10 , , 203.0.113.10 , " },
+    })),
+    "ip:203.0.113.10"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "203.0.113.10, 203.0.113.11, 203.0.113.10" },
+    })),
+    "ip:203.0.113.10"
+  );
+});
+
+test("rotating spoofed X-Forwarded-For prefixes cannot bypass the rate limit", async () => {
+  let fetchCalls = 0;
+  const { credentialsConfig, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      return { ok: false, status: 401 };
+    },
+  });
+  resetAuthRateLimitForTests();
+
+  for (let i = 0; i < 10; i += 1) {
+    const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+      headers: { "x-forwarded-for": `10.9.9.${i}, 203.0.113.10` },
+    });
+    await assert.rejects(
+      credentialsConfig.authorize({ token: "bad-token" }, request),
+      (error) => error.code === "invalid"
+    );
+  }
+
+  const throttled = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "172.16.0.1, 203.0.113.10" },
+  });
+  await assert.rejects(
+    credentialsConfig.authorize({ token: "bad-token" }, throttled),
+    (error) => error.code === "rate_limited"
+  );
+  assert.equal(fetchCalls, 10);
+});
+
+test("AUTH_TRUSTED_PROXY_HOPS controls which X-Forwarded-For entry is trusted", async () => {
+  const { getAuthRateLimitKey } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    env: { AUTH_TRUSTED_PROXY_HOPS: "2" },
+  });
+
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.10, 10.0.0.1" },
+    })),
+    "ip:203.0.113.10"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "203.0.113.10" },
+    })),
+    "ip:unknown"
+  );
+});
+
+test("untrusted proxy configurations fall back to the shared unknown bucket", async () => {
+  for (const value of ["0", "not-a-number", "-1"]) {
+    const { getAuthRateLimitKey } = loadAuth({
+      fetchImpl: async () => ({ ok: true, status: 200 }),
+      env: { AUTH_TRUSTED_PROXY_HOPS: value },
+    });
+
+    assert.equal(
+      getAuthRateLimitKey(new Request("http://dashboard.test", {
+        headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.12" },
+      })),
+      "ip:unknown"
+    );
+  }
+});
+
+test("AUTH_TRUSTED_PROXY_HOPS=0 is treated as a deliberate no-proxy setting", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+    env: { AUTH_TRUSTED_PROXY_HOPS: "0" },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "203.0.113.10" },
+  });
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /AUTH_TRUSTED_PROXY_HOPS is 0/);
+  assert.doesNotMatch(warnings[0], /invalid/);
+});
+
+test("non-IP trusted hop values fall back to the shared unknown bucket", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, getAuthRateLimitKey, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "203.0.113.10, not-an-ip" },
+  });
+  assert.equal(getAuthRateLimitKey(request), "ip:unknown");
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /not a valid IP address/);
+});
+
+test("checkAuthRateLimit warns once when AUTH_TRUSTED_PROXY_HOPS is invalid", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+    env: { AUTH_TRUSTED_PROXY_HOPS: "bogus" },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials", {
+    headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.10" },
+  });
+  checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /AUTH_TRUSTED_PROXY_HOPS/);
+});
+
+test("checkAuthRateLimit warns once when X-Forwarded-For is missing or short", () => {
+  const warnings = [];
+  const { checkAuthRateLimit, resetAuthRateLimitForTests } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+    consoleImpl: { ...console, warn: (message) => warnings.push(message) },
+  });
+  resetAuthRateLimitForTests();
+
+  const request = new Request("http://dashboard.test/api/auth/callback/credentials");
+  const result = checkAuthRateLimit(request);
+  checkAuthRateLimit(request);
+
+  assert.equal(result.allowed, true);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /X-Forwarded-For/);
 });
 
 test("empty token does not consume rate-limit budget", async () => {
