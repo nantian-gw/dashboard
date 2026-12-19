@@ -477,6 +477,44 @@ test("authorization rate limit ignores spoofable leftmost X-Forwarded-For values
   assert.equal(getAuthRateLimitKey(), "ip:unknown");
 });
 
+test("authorization rate limit accepts IPv6 trusted hops", async () => {
+  const { getAuthRateLimitKey } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+  });
+
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "1.1.1.1, 2001:db8::7" },
+    })),
+    "ip:2001:db8::7"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "2001:db8::7, 2001:db8::8" },
+    })),
+    "ip:2001:db8::8"
+  );
+});
+
+test("duplicate and whitespace-padded X-Forwarded-For entries keep the rightmost hop", async () => {
+  const { getAuthRateLimitKey } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200 }),
+  });
+
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "  203.0.113.10 , , 203.0.113.10 , " },
+    })),
+    "ip:203.0.113.10"
+  );
+  assert.equal(
+    getAuthRateLimitKey(new Request("http://dashboard.test", {
+      headers: { "x-forwarded-for": "203.0.113.10, 203.0.113.11, 203.0.113.10" },
+    })),
+    "ip:203.0.113.10"
+  );
+});
+
 test("rotating spoofed X-Forwarded-For prefixes cannot bypass the rate limit", async () => {
   let fetchCalls = 0;
   const { credentialsConfig, resetAuthRateLimitForTests } = loadAuth({
