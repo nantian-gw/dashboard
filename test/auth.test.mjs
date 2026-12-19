@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { encode as encodeAuthJwt, getToken as realGetToken } from "@auth/core/jwt";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const realRequire = createRequire(import.meta.url);
@@ -101,6 +102,14 @@ function loadAuth({
     return realRequire(specifier);
   };
 
+  const processEnv = {
+    AUTH_SECRET: "test-auth-secret",
+    ...env,
+  };
+  for (const key of Object.keys(processEnv)) {
+    if (processEnv[key] === undefined) delete processEnv[key];
+  }
+
   const cjsModule = { exports: {} };
   const timers = new Set();
   const context = {
@@ -114,10 +123,7 @@ function loadAuth({
     fetch: fetchImpl,
     module: cjsModule,
     process: {
-      env: {
-        AUTH_SECRET: "test-auth-secret",
-        ...env,
-      },
+      env: processEnv,
     },
     require: mockRequire,
     setTimeout: (handler, delay) => {
@@ -371,6 +377,62 @@ test("server access token is not discarded by the local refresh timestamp", asyn
   );
 
   assert.equal(token, "secret-token");
+});
+
+test("NEXTAUTH_SECRET fallback is used for both NextAuth and getServerAccessToken", async () => {
+  const secret = "nextauth-fallback-secret";
+  const jwt = await encodeAuthJwt({
+    token: { accessToken: "secret-token" },
+    secret,
+    salt: "authjs.session-token",
+  });
+  const { authConfig, getServerAccessToken } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: realGetToken,
+    env: { AUTH_SECRET: undefined, NEXTAUTH_SECRET: secret },
+  });
+
+  assert.equal(authConfig.secret, secret);
+
+  const token = await getServerAccessToken(
+    new Request("http://dashboard.test/api/controlplane/v1/summary", {
+      headers: { cookie: `authjs.session-token=${jwt}` },
+    })
+  );
+
+  assert.equal(token, "secret-token");
+});
+
+test("empty AUTH_SECRET falls back to NEXTAUTH_SECRET", () => {
+  const { authConfig } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    env: { AUTH_SECRET: "", NEXTAUTH_SECRET: "nextauth-fallback-secret" },
+  });
+
+  assert.equal(authConfig.secret, "nextauth-fallback-secret");
+});
+
+test("getServerAccessToken throws MissingSecret when neither auth secret is set", async () => {
+  const jwt = await encodeAuthJwt({
+    token: { accessToken: "secret-token" },
+    secret: "ephemeral-test-secret",
+    salt: "authjs.session-token",
+  });
+  const { authConfig, getServerAccessToken } = loadAuth({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ authenticated: true }) }),
+    getTokenImpl: realGetToken,
+    env: { AUTH_SECRET: undefined },
+  });
+
+  assert.equal(authConfig.secret, undefined);
+  await assert.rejects(
+    getServerAccessToken(
+      new Request("http://dashboard.test/api/controlplane/v1/summary", {
+        headers: { cookie: `authjs.session-token=${jwt}` },
+      })
+    ),
+    /Must pass `secret`/
+  );
 });
 
 test("authorization rate limit blocks repeated attempts for the same forwarded client", async () => {

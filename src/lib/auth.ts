@@ -61,6 +61,12 @@ class NetworkCredentialsError extends CredentialsSignin {
 
 const DEFAULT_AUTH_TRUSTED_PROXY_HOPS = 1;
 
+function resolveAuthSecret(): string | undefined {
+  return process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+}
+
+const authSecret = resolveAuthSecret();
+
 function parseTrustedProxyHops(raw: string | undefined): number | null {
   const trimmed = raw?.trim();
   if (!trimmed) return DEFAULT_AUTH_TRUSTED_PROXY_HOPS;
@@ -253,7 +259,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  secret: process.env.AUTH_SECRET,
+  secret: authSecret,
   pages: {
     signIn: "/login",
   },
@@ -288,7 +294,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 export async function getServerAccessToken(request: Request): Promise<string | null> {
   const token = await getToken({
     req: request,
-    secret: process.env.AUTH_SECRET,
+    secret: authSecret,
     secureCookie: isSecureAuthRequest(request),
   });
   const accessToken = typeof token?.accessToken === "string" ? token.accessToken.trim() : "";
